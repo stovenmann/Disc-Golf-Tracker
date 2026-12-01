@@ -64,6 +64,40 @@
         }),
       },
     },
+    // four players thru 5 holes, the second leading and two tied: for the standings
+    four: {
+      courses: { c_maple: maple },
+      rounds: {
+        r_four: roundOn({
+          players: ["Steven", "Pat", "Robin", "Jules"],
+          scores: {
+            0: [3, 3, 3, 3, 3, null, null, null, null],
+            1: [3, 2, 3, 3, 2, null, null, null, null],
+            2: [4, 3, 3, 4, 4, null, null, null, null],
+            3: [3, 4, 4, 3, 4, null, null, null, null],
+          },
+          status: "active", date: iso(0), createdAt: iso(0),
+        }),
+      },
+    },
+    // six players thru 4 holes: more standings tiles than fit across a phone
+    sixmid: {
+      courses: { c_maple: maple },
+      rounds: {
+        r_sixmid: roundOn({
+          players: ["Steven", "Pat", "Robin", "Jules", "Casey", "Morgan"],
+          scores: {
+            0: [3, 2, 3, 3, null, null, null, null, null],
+            1: [3, 3, 3, 4, null, null, null, null, null],
+            2: [4, 3, 2, 3, null, null, null, null, null],
+            3: [3, 3, 4, 4, null, null, null, null, null],
+            4: [2, 3, 3, 3, null, null, null, null, null],
+            5: [4, 4, 3, 4, null, null, null, null, null],
+          },
+          status: "active", date: iso(0), createdAt: iso(0),
+        }),
+      },
+    },
     // six players, nothing scored: enough rows to scroll on a phone
     six: {
       courses: { c_maple: maple },

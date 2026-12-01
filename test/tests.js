@@ -453,6 +453,89 @@ check("The phone's status bar takes the look's colour, Clubhouse or Twilight", a
   expect("status bar back in Clubhouse", rgb(a, bar(a)), cream);
 });
 
+/* ---------- 10. standings during a round ---------- */
+const minus = (p) => `[data-act="score"][data-p="${p}"][data-d="-1"]`;
+// the leaderboard as shown: one entry per tile, left to right
+const board = (a) => a.$$("#standings .stile").map((t) => ({
+  place: (t.querySelector(".sp") || { textContent: "" }).textContent,
+  name: t.querySelector(".snm").textContent,
+  toPar: t.querySelector(".stp").textContent,
+  thru: t.querySelector(".sst").textContent,
+  lead: t.classList.contains("lead"),
+}));
+const col = (rows, key) => rows.map((r) => r[key]);
+
+check("The standings rank players by score to par, and ties share a place", async () => {
+  const a = await openApp("seed=four");
+  expect("hole shown", a.holeShown(), "Hole 6");
+  const b = board(a);
+  expect("order", col(b, "name"), ["Pat", "Steven", "Robin", "Jules"]);
+  expect("places", col(b, "place"), ["1", "2", "T3", "T3"]);
+  expect("scores to par", col(b, "toPar"), ["−2", "E", "+3", "+3"]);
+  expect("holes played", col(b, "thru"), ["thru 5", "thru 5", "thru 5", "thru 5"]);
+  expect("the leader is marked", col(b, "lead"), [true, false, false, false]);
+});
+
+check("The standings follow each score as it's entered", async () => {
+  const a = await openApp("seed=four");
+  a.click(minus(2));                 // Robin: a 2 on the par 3 sixth, +2 now, alone in third
+  let b = board(a);
+  expect("order after Robin's birdie", col(b, "name"), ["Pat", "Steven", "Robin", "Jules"]);
+  expect("places after Robin's birdie", col(b, "place"), ["1", "2", "3", "4"]);
+  expect("Robin's line", [b[2].toPar, b[2].thru], ["+2", "thru 6"]);
+  a.click(minus(0));
+  a.click(minus(0));                 // Steven: an ace, -2, level with Pat at the top
+  b = board(a);
+  expect("places after Steven's ace", col(b, "place"), ["T1", "T1", "3", "4"]);
+  expect("names after Steven's ace", col(b, "name").slice(0, 2).sort(), ["Pat", "Steven"]);
+  expect("both leaders are marked", col(b, "lead"), [true, true, false, false]);
+  // the save goes out 0.7 s after the last tap, later on a slow first load: wait for it, then
+  // for the refresh that follows it, and the board stays as it was
+  for (let i = 0; i < 50 && a.mock.peek("rounds", "r_four").scores[0][5] !== 1; i++) await wait(100);
+  expect("stored ace", a.mock.peek("rounds", "r_four").scores[0][5], 1);
+  await wait(400);
+  expect("places after the saves", col(board(a), "place"), ["T1", "T1", "3", "4"]);
+});
+
+check("The standings stay on screen while scoring, and every player gets a full tile", async () => {
+  const a = await openApp("seed=sixmid");
+  const main = a.$("main");
+  main.scrollTop = 99999;
+  expectTrue("the six-player card should scroll on a 375×667 screen", main.scrollTop > 0);
+  const pin = a.$(".standpin").getBoundingClientRect(), top = main.getBoundingClientRect().top;
+  expect("standings top, scrolled to the bottom", Math.round(pin.top - top), 0);
+  const tiles = a.$$("#standings .stile").map((t) => Math.round(t.getBoundingClientRect().width));
+  expect("tiles", tiles.length, 6);
+  expectTrue("every tile is at least 76 px wide, got " + tiles.join(", "), tiles.every((w) => w >= 76));
+  const row = a.$("#standings");
+  expectTrue("the row swipes sideways for the players that don't fit", row.scrollWidth > row.clientWidth);
+});
+
+check("The standings show nobody ahead before a score, or when all are level", async () => {
+  const a = await openApp("seed=six");
+  let b = board(a);
+  expect("places before a score", col(b, "place"), ["", "", "", "", "", ""]);
+  expect("scores before a score", col(b, "toPar"), ["E", "E", "E", "E", "E", "E"]);
+  expect("leaders before a score", b.filter((r) => r.lead).length, 0);
+  a.click(plus(0));
+  a.click(plus(1));                  // two pars: level, so nobody leads yet
+  b = board(a);
+  expect("places after two pars", col(b, "place"), ["T1", "T1", "", "", "", ""]);
+  expect("leaders after two pars", b.filter((r) => r.lead).length, 0);
+});
+
+check("Playing alone, the standings show the score with no place", async () => {
+  const a = await openApp("seed=maps");
+  a.click('[data-act="newround"]');
+  a.click('[data-act="pickcourse"]');
+  a.click('[data-act="startround"]');
+  a.click(plus(0));
+  a.click(plus(0));                  // a 4 on a par 3
+  const b = board(a);
+  expect("one tile", b.length, 1);
+  expect("playing alone", [b[0].place, b[0].toPar, b[0].thru, b[0].lead], ["", "+1", "thru 1", false]);
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");

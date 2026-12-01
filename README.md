@@ -98,9 +98,9 @@ python -m http.server 8766 --bind 127.0.0.1 --directory test
 ```
 
 Then open http://127.0.0.1:8766/tests.html in a browser tab you can see: background tabs slow
-timers and throw the checks off. All 40 should pass:
-- 12 check the Cloudflare Worker (`worker/index.js`) that will serve the app (see `CLOUDFLARE.md`);
-- 28 check the app itself.
+timers and throw the checks off. All 45 should pass:
+- 12 check the Cloudflare Worker (`worker/index.js`) that serves the app (see `CLOUDFLARE.md`);
+- 33 check the app itself.
 
 Add `?only=<words>` to run some of them, for example `?only=Worker`.
 
@@ -114,7 +114,8 @@ as the Worker does and can be made to fail on purpose. It is not the real thing:
 the real site before relying on them on the course.
 
 To try the app by hand against made-up data, open `harness.html?seed=<name>`. The seeds are
-`empty`, `maps`, `midround`, `six` and `partial`. Options:
+`empty`, `maps`, `midround`, `four`, `six`, `sixmid` and `partial`. `four` and `sixmid` are rounds in
+progress for the standings: four players with a tie, and six, more than fit across a phone. Options:
 - `&fail=1` makes every save fail;
 - `&offline=1` makes everything fail;
 - `&signedout=401` or `&signedout=redirect` acts as if the sign-in had run out;

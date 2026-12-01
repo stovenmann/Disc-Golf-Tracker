@@ -37,6 +37,22 @@ name and number on the canvas is sample data.
     the last five meetings, and their own form.
 - Bests and averages count complete rounds only. This is already in `index.html`.
 
+## Added along the way
+
+- **Standings during a round** (asked for by Steve, built 2026-11-30). A leaderboard sits under the
+  course name on the scorecard and stays pinned at the top while the card scrolls.
+  - One tile per player, ranked by score to par so far (lowest first), with the holes played
+    under it. Ties share a place ("T3"). The leader's tile is filled in the accent colour,
+    unless everyone is level.
+  - Players with nothing scored yet have no place and sit at the end; a player alone has no
+    place at all.
+  - With more players than fit across the phone (five or more), the row swipes sideways, and
+    long names are shortened.
+  - It re-ranks on every tap, without redrawing the card.
+  - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
+    made-up players. The ranking is by score to par, not strokes, so a player with a hole still
+    to enter isn't put ahead on fewer strokes.
+
 ## Build order
 
 Each slice:

@@ -410,6 +410,48 @@ input::placeholder { color: var(--muted); }
 .navrow .btn.grow { flex: 2; }
 .endrow { justify-content: center; gap: 4px; margin-top: 8px; }
 
+/* ---- standings: a leaderboard pinned to the top of the scorecard while it scrolls ---- */
+.standpin {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 -16px;
+  padding: 6px 16px 2px;
+  background: var(--bg);
+}
+.standings {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto; /* more players than fit across: swipe */
+  scrollbar-width: none;
+}
+.standings::-webkit-scrollbar { display: none; }
+.stile {
+  flex: 1 0 76px; /* every tile keeps room for a name and its score */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+}
+.stile .who { display: flex; gap: 5px; align-items: baseline; max-width: 100%; font-size: 13px; }
+.stile .sp { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--brass); font-variant-numeric: tabular-nums; }
+.stile .snm { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stile .stp { font-family: var(--font-display); font-size: 28px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+/* the serif's plus and minus stand well off the digit, so the sign is set in Inter */
+.stile .stp .sg { font-family: var(--font-body); font-weight: 500; font-size: 0.72em; margin-right: -0.04em; vertical-align: 0.1em; }
+.stile .stp.under { color: var(--under); }
+.stile .stp.over { color: var(--over); }
+.stile .sst { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stile.lead { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.stile.lead .sp, .stile.lead .stp, .stile.lead .sst { color: var(--accent-ink); }
+.stile.lead .sst { opacity: 0.8; }
+
 /* ---- scorecard table (history detail) ---- */
 .tablewrap { overflow-x: auto; margin-top: 12px; }
 table.sc {
@@ -859,6 +901,31 @@ function setLook(look) {
   const bar = document.querySelector('meta[name="theme-color"]');
   if (bar) bar.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
   try { if (tw) localStorage.setItem(LOOK_KEY, "twilight"); else localStorage.removeItem(LOOK_KEY); } catch (e) { /* storage blocked: this visit only */ }
+}
+/* the leaderboard during a round: players ranked by score to par so far, lowest first, so someone
+   with a hole still to enter isn't ranked on fewer strokes. Ties share a place ("T2"), and the
+   leader is marked unless everyone is level. A player with nothing scored has no place yet and
+   sits at the end; so does someone playing alone, with no one to be placed against. */
+function standings(r) {
+  const rows = r.players.map((name, pi) => Object.assign({ pi, name, place: "", lead: false }, totals(r, pi)));
+  if (rows.length < 2) return rows;
+  const ranked = rows.filter(x => x.played).sort((a, b) => a.toPar - b.toPar || a.pi - b.pi);
+  const allLevel = ranked.length > 1 && ranked.every(x => x.toPar === ranked[0].toPar);
+  ranked.forEach(x => {
+    const first = ranked.findIndex(y => y.toPar === x.toPar);
+    const tied = ranked.some(y => y !== x && y.toPar === x.toPar);
+    x.place = (tied ? "T" : "") + (first + 1);
+    x.lead = first === 0 && !allLevel;
+  });
+  return ranked.concat(rows.filter(x => !x.played));
+}
+function standingsHTML(r) {
+  const toPar = (n) => {
+    const t = fmtPar(n), cls = n < 0 ? "under" : n > 0 ? "over" : "";
+    return `<span class="stp ${cls}">${n ? `<span class="sg">${t[0]}</span>${t.slice(1)}` : t}</span>`;
+  };
+  return `<section class="standings" id="standings" role="list" aria-label="Standings">${standings(r).map(x =>
+    `<div class="stile${x.lead ? " lead" : ""}" role="listitem"><span class="who">${x.place ? `<span class="sp">${x.place}</span>` : ""}<span class="snm">${esc(x.name)}</span></span>${toPar(x.toPar)}<span class="sst">thru ${x.played}</span></div>`).join("")}</section>`;
 }
 /* a player's running line on the scorecard, e.g. "18 strokes · E thru 6"; it wraps only at the dot */
 function thruHTML(t) {
@@ -1429,6 +1496,7 @@ function viewScorecard(r) {
   return pageHead(`${esc(fmtDate(r.date))} · Par ${sum(r.pars)}`, esc(r.courseName),
     mapButton(r.courseName, state.courses.find(c => c.id === r.courseId), true) +
     `<button class="iconbtn" data-act="exitround" aria-label="Pause round" title="Pause">${icon("pause", 20, 2)}</button>`, "round") + banner() + `
+  <div class="standpin">${standingsHTML(r)}</div>
   <div class="card navcard"><div class="holestrip" role="group" aria-label="Holes">${strip}</div></div>
   <div class="card scard">
     <div class="holehead"><span class="hnum">Hole ${h + 1}</span><span class="hpar">Par ${par}</span></div>
@@ -1922,6 +1990,9 @@ function updateScoreUI(r) {
     sv.innerHTML = scoreHTML((r.scores[pi] || [])[h], par);
     th.innerHTML = thruHTML(totals(r, pi));
   });
+  // the leaderboard re-ranks at once; a row swiped sideways stays where it was
+  const st = $("#standings");
+  if (st) { const keep = st.scrollLeft; st.outerHTML = standingsHTML(r); $("#standings").scrollLeft = keep; } else ok = false;
   if (!ok) render();
 }
 function finishRound(id) {

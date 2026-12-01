@@ -3,8 +3,9 @@
 Agreed with Steve on 2026-11-07, and the plan approved the same day.
 
 **Where it stands.** The scorecard runs on Cloudflare, behind Steve's sign-in, and all 40 checks
-pass. Steps 1 to 4 are done. Step 5 isn't needed: Steve chose to start fresh. What's left is
-Steve's own round on the new address.
+passed at the move (45 since the standings were added on 2026-11-30). Steps 1 to 4 are done.
+Step 5 isn't needed: Steve chose to start fresh. What's left is Steve's own round on the new
+address.
 - **Step 1:** the Worker (`worker/index.js`), its settings (`wrangler.jsonc`) and 12 checks.
 - **Step 2:** the page (now `public/index.html`) saves through the Worker's API.
   - It keeps the last copy on the phone, so it opens with no signal.
