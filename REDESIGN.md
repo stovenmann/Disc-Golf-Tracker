@@ -52,6 +52,28 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **My Bag** (asked for by Steve, built 2026-12-13). A fifth tab, Bag, between Stats and Courses.
+  When slice 4's Players tab replaces Stats there are still five.
+  - It opens on a bag chart: speed up the side, stability (turn + fade) across, one pill per
+    disc. Filled pills are in the bag, outlined ones on the shelf. Pills that would touch in a
+    row are stacked. It's drawn for a right-hand backhand.
+  - Below it, the discs by slot (putt & approach, midrange, fairway drivers, distance drivers)
+    with their four numbers, and the shelf last.
+  - Tapping a disc, in the chart or the list, opens its card: a drawing of its flight, the four
+    numbers, and a note that saves as it's typed. From there it moves to the shelf and back, or
+    is edited or deleted.
+  - Discs are added one at a time, or by pasting a list, one disc per line:
+    `maker - mold - plastic - slot - speed/glide/turn/fade`. Only the mold and the four numbers
+    are needed. A line saying "Not in the bag" or "Shelf" puts the discs after it on the shelf.
+    Discs already saved are left out, matched one for one on maker, mold and plastic.
+  - Discs save through the same outbox as rounds, so a note typed with no signal waits on the
+    phone until it can save.
+  - Steve chose this layout (B, the chart) over a list with a small flight drawing per disc (A),
+    from mock-ups made with his own bag.
+  - Data: `discs/<id>`: `{brand, mold, plastic, type, speed, glide, turn, fade, inBag, note,
+    createdAt}`, where `type` is `putter`, `midrange`, `fairway` or `driver`. The Worker's
+    `discs` collection sits in the same table as rounds and courses, so no database change was
+    needed.
 
 ## Build order
 

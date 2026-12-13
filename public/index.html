@@ -127,7 +127,7 @@ main {
 /* ---- tab bar ---- */
 nav.tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border-top: 1px solid var(--line);
   background: var(--tab-bg);
   padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
@@ -451,6 +451,79 @@ input::placeholder { color: var(--muted); }
 .stile.lead { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .stile.lead .sp, .stile.lead .stp, .stile.lead .sst { color: var(--accent-ink); }
 .stile.lead .sst { opacity: 0.8; }
+
+/* ---- my bag: the bag chart, the list by slot, a disc's card, its form ---- */
+.chart { padding: 12px 14px 10px; }
+.chead { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 6px; }
+.cbody { position: relative; }
+.zero { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); }
+.crow { display: grid; grid-template-columns: 28px minmax(0, 1fr); border-top: 1px solid var(--line); padding-top: 3px; }
+.cs { font-family: var(--font-display); font-size: 15px; line-height: 20px; color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
+.track { position: relative; }
+.pill {
+  position: absolute;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 1px 7px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.pill.l { transform: none; }
+.pill.r { transform: translateX(-100%); }
+.pill.shelf { background: var(--surface); border: 1px dashed var(--muted); color: var(--muted); }
+.cticks { position: relative; height: 16px; margin: 4px 0 0 28px; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cticks span { position: absolute; transform: translateX(-50%); }
+.caxis { display: flex; justify-content: space-between; margin: 2px 0 0 28px; font-size: 11px; font-weight: 600; color: var(--ink2); }
+.cnote { margin: 8px 0 0; }
+.bagcard { padding: 4px 14px; }
+.fnhead, .disc { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 34px); align-items: center; gap: 0 8px; }
+.fnhead { padding: 8px 0 4px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.disc { width: 100%; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; }
+.disc .dn { display: flex; flex-direction: column; min-width: 0; }
+.disc .mold { font-family: var(--font-display); font-size: 18px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disc .sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disc .dnote { font-size: 12px; font-style: italic; color: var(--ink2); overflow-wrap: anywhere; }
+.disc .fn { text-align: center; font-family: var(--font-display); font-size: 17px; font-variant-numeric: lining-nums tabular-nums; }
+.disc .fn.s { font-weight: 700; }
+.disc.shelf .mold, .disc.shelf .fn { color: var(--muted); }
+.bagmore { margin-top: 14px; }
+.bagempty { justify-content: center; margin-top: 14px; }
+.fpath .axis { stroke: var(--muted); opacity: 0.45; stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+.fpath .fl { stroke: var(--accent); stroke-width: 2.6; fill: none; stroke-linecap: round; }
+.fpath .end { fill: var(--accent); }
+.dsheet { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 4px; }
+.dsinfo { min-width: 0; }
+.dsheet .dsinfo h3 { margin: 2px 0 0; font-size: 30px; overflow-wrap: anywhere; }
+.dsinfo .sub { font-size: 13px; color: var(--muted); }
+.bignums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.bignums span { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; border-radius: 12px; background: var(--soft); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.bignums b { font-family: var(--font-display); font-size: 24px; font-weight: 400; letter-spacing: 0; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.sheet textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.sheet .two > .field { flex: 1; min-width: 0; margin: 0 0 16px; }
+.numgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.numgrid input { padding: 0 8px; text-align: center; }
+.bagpreview { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--soft); font-size: 14px; color: var(--ink2); }
+.bagpreview p { margin: 4px 0; overflow-wrap: anywhere; }
+.bagadd { margin-top: 12px; }
 
 /* ---- scorecard table (history detail) ---- */
 .tablewrap { overflow-x: auto; margin-top: 12px; }
@@ -815,6 +888,7 @@ const state = {
   tab: "play",
   courses: [],
   rounds: [],
+  discs: [],
   dbStatus: "connecting",   // connecting | connected | local
   readOnly: false,
   loaded: false,
@@ -877,6 +951,7 @@ const ICONS = {
   chevron: '<path d="M6 9l6 6 6-6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   addimg: '<rect x="3" y="6" width="13" height="13" rx="2"/><path d="M3 16l3.5-3.5 3.5 3.5 2-2 4 4"/><path d="M19.5 3v6M16.5 6h6"/>',
+  disc: '<ellipse cx="12" cy="11" rx="9" ry="4"/><path d="M3 11v1.6c0 2.2 4 4 9 4s9-1.8 9-4V11"/>',
 };
 function icon(name, size, stroke) {
   const s = size || 20;
@@ -992,7 +1067,8 @@ function writeOutbox() {
     else localStorage.removeItem(OUTBOX_KEY);
   } catch (e) { /* storage unavailable: the outbox still covers this visit */ }
 }
-const listFor = (kind) => (kind === "rounds" ? state.rounds : state.courses);
+const KINDS = ["rounds", "courses", "discs"]; // the collections, each a list in state of the same name
+const listFor = (kind) => state[kind];
 function queue(key, entry) {
   const prev = outbox[key];
   outbox[key] = Object.assign({ v: prev ? prev.v + 1 : 1 }, entry);
@@ -1101,7 +1177,7 @@ function mergeSnap(kind, arr) {
   const pending = new Set(Object.keys(outbox).filter(k => k.split("/")[0] === kind).map(k => k.split("/")[1]));
   const local = listFor(kind).filter(x => pending.has(x.id));
   const merged = arr.filter(x => !pending.has(x.id)).concat(local);
-  if (kind === "rounds") state.rounds = merged; else state.courses = merged;
+  state[kind] = merged;
 }
 /* order-independent fingerprint of a collection, to tell a real change from a save's own echo */
 function stable(v) {
@@ -1118,7 +1194,7 @@ function collectionKey(kind) {
 (function restoreOutbox() {
   Object.keys(outbox).forEach(key => {
     const parts = key.split("/"), e = outbox[key];
-    if (parts.length !== 2 || (parts[0] !== "rounds" && parts[0] !== "courses") || !e) { delete outbox[key]; return; }
+    if (parts.length !== 2 || KINDS.indexOf(parts[0]) < 0 || !e) { delete outbox[key]; return; }
     if (!e.del && e.data) listFor(parts[0]).push(Object.assign({ id: parts[1] }, deepClone(e.data)));
   });
   writeOutbox();
@@ -1333,7 +1409,7 @@ const cloudReady = connect();
     const arrived = (kind, changed) => {
       seen[kind] = true;
       const wasLoaded = state.loaded;
-      if (seen.courses && seen.rounds) { clearTimeout(timer); state.loaded = true; }
+      if (seen.courses && seen.rounds && seen.discs) { clearTimeout(timer); state.loaded = true; }
       if (changed || state.loaded !== wasLoaded) render(); else renderSync();
     };
     const listen = (kind) => db.collection(kind).onSnapshot(
@@ -1351,6 +1427,7 @@ const cloudReady = connect();
     );
     listen("courses");
     listen("rounds");
+    listen("discs");
   } catch (e) {
     state.dbStatus = "local"; state.loaded = true; render();
   }
@@ -1364,6 +1441,7 @@ function render() {
   if (state.tab === "play") m.innerHTML = viewPlay();
   else if (state.tab === "courses") m.innerHTML = viewCourses();
   else if (state.tab === "history") m.innerHTML = viewHistory();
+  else if (state.tab === "bag") m.innerHTML = viewBag();
   else m.innerHTML = viewStats();
   if (state.tab === "stats") wireChart();
   // centre the current hole in the strip, scrolling only the strip (never the card or the page)
@@ -1378,11 +1456,12 @@ function render() {
   shownHole = hole;
 }
 function renderTabs() {
-  // in the redesign's order: Play · Rounds · Stats (Players, later) · Courses
+  // in the redesign's order: Play · Rounds · Stats (Players, later) · Bag · Courses
   const tabs = [
     ["play", "flag", "Play"],
     ["history", "card", "Rounds"],
     ["stats", "chart", "Stats"],
+    ["bag", "disc", "Bag"],
     ["courses", "map", "Courses"],
   ];
   $("#tabs").innerHTML = tabs.map(([id, ic, lb]) => {
@@ -1512,6 +1591,270 @@ function viewScorecard(r) {
     ${!last ? `<button class="btn small quiet" data-act="finish">Finish early</button>` : ""}
     <button class="btn small quiet danger" data-act="discard">Discard round</button>
   </div>`;
+}
+
+/* ---------- my bag ---------- */
+/* a bag's slots, in the order they're listed: [key, heading over the list, one disc's slot] */
+const DISC_SLOTS = [
+  ["putter", "Putt & approach", "Putt & approach"],
+  ["midrange", "Midrange", "Midrange"],
+  ["fairway", "Fairway drivers", "Fairway driver"],
+  ["driver", "Distance drivers", "Distance driver"],
+];
+// the numbers a real disc can have; anything outside is a typing slip
+const FLIGHT_RANGE = { speed: [1, 15], glide: [0, 7], turn: [-5, 2], fade: [0, 6] };
+const slotForSpeed = (s) => (s <= 3 ? "putter" : s <= 6 ? "midrange" : s <= 9 ? "fairway" : "driver");
+function slotOf(text) {
+  const t = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (/^(putt(er|ing)?s?|approach|putt ?(\/|&|and) ?approach)$/.test(t)) return "putter";
+  if (/^mid(-?range)?s?$/.test(t)) return "midrange";
+  if (/^fairway( drivers?)?s?$/.test(t)) return "fairway";
+  if (/^(distance )?drivers?$/.test(t)) return "driver";
+  return "";
+}
+const fmtNum = (n) => (n < 0 ? "−" + Math.abs(n) : String(n));
+const stability = (d) => d.turn + d.fade;
+const discKey = (d) => [d.brand, d.mold, d.plastic].map(s => String(s || "").trim().toLowerCase()).join("|");
+const bySpeed = (a, b) => a.speed - b.speed || stability(a) - stability(b) || a.mold.localeCompare(b.mold);
+
+/* Read a pasted list of discs, one per line, as Steve writes them:
+     Discraft - Buzzz - ESP - Midrange - 5/4/-1/1
+   The four flight numbers are what make a line a disc. Before them come the maker, the mold and
+   the plastic, split at " - " (or "|", or a dash of any length); a slot word among them (Putter,
+   Midrange, Fairway Driver, Driver...) is the slot, and without one the speed decides. A leading
+   "(...)" and anything after the numbers become the note. A line without numbers that says
+   "not in the bag", "shelf" or "spare" puts the discs after it on the shelf; one that says "bag"
+   puts them back in. Any other line is left out and named, so nothing goes missing quietly. */
+const FLIGHT_NUMBERS = /(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)/;
+function parseDiscList(text) {
+  const discs = [], skipped = [];
+  let inBag = true;
+  String(text || "").split(/\r?\n/).forEach(raw => {
+    const line = raw.replace(/−/g, "-").trim(); // a typeset minus counts as one
+    if (!line) return;
+    const m = line.match(FLIGHT_NUMBERS);
+    if (!m) {
+      if (/\b(not in|out of)\b.*\bbag\b|\bshelf\b|\bspares?\b/i.test(line)) inBag = false;
+      else if (/\bbag\b/i.test(line)) inBag = true;
+      else skipped.push(line);
+      return;
+    }
+    let head = line.slice(0, m.index), note = "";
+    const lead = head.match(/^\s*\(([^)]*)\)\s*/);
+    if (lead) { note = lead[1].trim(); head = head.slice(lead[0].length); }
+    const tail = line.slice(m.index + m[0].length).replace(/^[\s\-–—|:,]+/, "").trim();
+    if (tail) note = note ? note + " · " + tail : tail;
+    const fields = head.replace(/[\s\-–—|:,]+$/, "").split(/\s+[-–—]\s+|\s*\|\s*/).map(f => f.trim()).filter(Boolean);
+    let type = "";
+    for (let i = fields.length - 1; i >= 1; i--) {
+      const t = slotOf(fields[i]);
+      if (t) { type = t; fields.splice(i, 1); break; }
+    }
+    if (!fields.length) { skipped.push(line); return; }
+    const [speed, glide, turn, fade] = m.slice(1, 5).map(Number);
+    discs.push({
+      brand: fields.length > 1 ? fields[0] : "",
+      mold: fields.length > 1 ? fields[1] : fields[0],
+      plastic: fields.slice(2).join(" "),
+      type: type || slotForSpeed(speed),
+      speed, glide, turn, fade, inBag, note,
+    });
+  });
+  return { discs, skipped };
+}
+
+/* a disc's flight from above, for a right-hand backhand: it leaves from the bottom; turn bends it
+   right at speed, fade hooks it left at the end, and a faster disc flies further up the box */
+function flightSVG(d) {
+  const L = 40 + Math.min(15, d.speed) * 4, tx = -d.turn * 5, fx = -d.fade * 6, y0 = 96;
+  const ex = 20 + tx * 0.5 + fx, ey = y0 - L;
+  return `<svg class="fpath" width="72" height="150" viewBox="0 0 40 100" aria-hidden="true"><path d="M20 4V96" class="axis"/><path d="M20 ${y0} C${20 + tx * 0.5} ${y0 - L * 0.35}, ${20 + tx * 1.2} ${y0 - L * 0.8}, ${ex} ${ey}" class="fl"/><circle cx="${ex}" cy="${ey}" r="2.6" class="end"/></svg>`;
+}
+
+/* The bag chart: speed up the side, stability (turn + fade) across, one pill per disc. Pills
+   that would touch in a row are stacked, worked out for the narrowest phone, so they never
+   overlap on a wider one. */
+function bagChartHTML(discs) {
+  const stabs = discs.map(stability);
+  const lo = Math.floor(Math.min(-3, ...stabs)), hi = Math.ceil(Math.max(4, ...stabs));
+  const pct = (x) => ((x - lo) / (hi - lo)) * 100;
+  const TRACK = 230, LANE = 22;
+  const speeds = [...new Set(discs.map(d => d.speed))].sort((a, b) => b - a);
+  const rows = speeds.map(s => {
+    const lanes = [];
+    const pills = discs.filter(d => d.speed === s)
+      .sort((a, b) => stability(a) - stability(b) || b.inBag - a.inBag || a.mold.localeCompare(b.mold))
+      .map(d => {
+        const at = pct(stability(d)), w = 18 + d.mold.length * 6.8, x = (at / 100) * TRACK;
+        const anchor = at < 12 ? "l" : at > 88 ? "r" : "";
+        const left = anchor === "l" ? x : anchor === "r" ? x - w : x - w / 2;
+        let lane = lanes.findIndex(end => end + 4 <= left);
+        if (lane < 0) { lane = lanes.length; lanes.push(0); }
+        lanes[lane] = left + w;
+        return `<button class="pill ${anchor}${d.inBag ? "" : " shelf"}" data-act="bagdisc" data-id="${esc(d.id)}" style="left:${at}%;top:${lane * LANE}px" aria-label="${esc(d.mold)}: speed ${fmtNum(d.speed)}, turn ${fmtNum(d.turn)}, fade ${fmtNum(d.fade)}${d.inBag ? "" : ", on the shelf"}">${esc(d.mold)}</button>`;
+      });
+    return `<div class="crow" style="height:${lanes.length * LANE + 6}px"><span class="cs">${fmtNum(s)}</span><div class="track">${pills.join("")}</div></div>`;
+  }).join("");
+  const ticks = [];
+  for (let t = lo; t <= hi; t++) ticks.push(`<span style="left:${pct(t)}%">${t > 0 ? "+" + t : fmtNum(t)}</span>`);
+  return `<div class="card chart">
+    <div class="chead"><span>Speed</span><span>Turn + fade</span></div>
+    <div class="cbody"><div class="zero" style="left:calc(28px + (100% - 28px) * ${pct(0) / 100})"></div>${rows}</div>
+    <div class="cticks" aria-hidden="true">${ticks.join("")}</div>
+    <div class="caxis"><span>← Turns right</span><span>Fades left →</span></div>
+    <p class="tiny cnote">For a right-hand backhand. Filled: in the bag. Outlined: on the shelf.</p>
+  </div>`;
+}
+function discRowHTML(d) {
+  return `<button class="disc${d.inBag ? "" : " shelf"}" data-act="bagdisc" data-id="${esc(d.id)}">
+    <span class="dn"><span class="mold">${esc(d.mold)}</span><span class="sub">${esc([d.brand, d.plastic].filter(Boolean).join(" · "))}</span>${d.note ? `<span class="dnote">${esc(d.note)}</span>` : ""}</span>
+    <span class="fn s">${fmtNum(d.speed)}</span><span class="fn">${fmtNum(d.glide)}</span><span class="fn">${fmtNum(d.turn)}</span><span class="fn">${fmtNum(d.fade)}</span>
+  </button>`;
+}
+function bagListHTML(discs) {
+  const head = `<div class="fnhead" aria-hidden="true"><span></span><span>Speed</span><span>Glide</span><span>Turn</span><span>Fade</span></div>`;
+  const card = (title, ds) => `<h2>${title} · ${ds.length}</h2><div class="card bagcard">${head}${ds.map(discRowHTML).join("")}</div>`;
+  const bag = discs.filter(d => d.inBag), shelf = discs.filter(d => !d.inBag).sort(bySpeed);
+  let html = DISC_SLOTS.map(([k, title]) => {
+    const ds = bag.filter(d => d.type === k).sort(bySpeed);
+    return ds.length ? card(title, ds) : "";
+  }).join("");
+  const other = bag.filter(d => !DISC_SLOTS.some(s => s[0] === d.type)).sort(bySpeed); // a slot this version doesn't know
+  if (other.length) html += card("Other", other);
+  if (shelf.length) html += card("On the shelf", shelf);
+  return html;
+}
+function viewBag() {
+  const discs = state.discs, bag = discs.filter(d => d.inBag).length, shelf = discs.length - bag;
+  const over = !state.loaded ? "Loading" : !discs.length ? "No discs yet" : `${bag} in the bag${shelf ? ` · ${shelf} on the shelf` : ""}`;
+  const html = pageHead(over, "My Bag", `<button class="iconbtn" data-act="bagnew" aria-label="Add a disc" title="Add a disc">${icon("plus", 20, 2)}</button>`) + banner();
+  if (!state.loaded) return html + `<div class="empty">Loading…</div>`;
+  if (!discs.length) {
+    return html + `<div class="empty">No discs yet. Add them one at a time, or paste a whole list: maker, mold and the four flight numbers.
+      <div class="row bagempty"><button class="btn primary" data-act="bagpaste">Paste a list</button><button class="btn" data-act="bagnew">Add a disc</button></div></div>`;
+  }
+  return html + bagChartHTML(discs) + bagListHTML(discs) + `<button class="btn block quiet bagmore" data-act="bagpaste">Paste a list of discs</button>`;
+}
+/* a disc's card: its flight, its numbers, and a note that saves as it's typed */
+function discSheetHTML(d) {
+  const slot = (DISC_SLOTS.find(s => s[0] === d.type) || [0, 0, "Other"])[2];
+  const maker = [d.brand, d.plastic].filter(Boolean).join(" · ");
+  return `<div class="dsheet">
+    ${flightSVG(d)}
+    <div class="dsinfo">
+      ${maker ? `<span class="over">${esc(maker)}</span>` : ""}
+      <h3>${esc(d.mold)}</h3>
+      <span class="sub">${slot}${d.inBag ? "" : " · on the shelf"}</span>
+      <div class="bignums">${[["Speed", d.speed], ["Glide", d.glide], ["Turn", d.turn], ["Fade", d.fade]].map(([l, v]) => `<span><b>${fmtNum(v)}</b>${l}</span>`).join("")}</div>
+    </div>
+  </div>
+  <div class="field"><label for="discnote">Note <span class="tiny">(saved as you type)</span></label>
+    <textarea id="discnote" data-id="${esc(d.id)}" rows="3" placeholder="e.g. go-to hyzer flip">${esc(d.note || "")}</textarea></div>
+  <div class="row nowrap sheetbtns">
+    <button class="btn" data-act="bagshelf" data-id="${esc(d.id)}">${d.inBag ? "Move to shelf" : "Put in bag"}</button>
+    <button class="btn" data-act="bagedit" data-id="${esc(d.id)}">Edit</button>
+    <button class="btn primary" style="flex:1" data-act="closemodal">Done</button>
+  </div>`;
+}
+/* adding or editing a disc; the slot and where it lives are chips, kept in modalDisc */
+function discFormHTML(d) {
+  modalDisc = { id: d ? d.id : null, type: d ? d.type : "", inBag: d ? d.inBag : true };
+  const v = (k) => (d && d[k] != null ? esc(String(d[k])) : "");
+  const num = (k, label) => `<label class="numcell">${label}<input type="number" id="d${k}" step="0.5" value="${v(k)}"></label>`;
+  return `<h3>${d ? "Edit disc" : "New disc"}</h3>
+  <div class="field"><label for="dmold">Mold</label><input type="text" id="dmold" value="${v("mold")}" placeholder="e.g. Buzzz" autocomplete="off"></div>
+  <div class="row nowrap two">
+    <div class="field"><label for="dbrand">Maker</label><input type="text" id="dbrand" value="${v("brand")}" placeholder="e.g. Discraft" autocomplete="off"></div>
+    <div class="field"><label for="dplastic">Plastic</label><input type="text" id="dplastic" value="${v("plastic")}" placeholder="e.g. ESP" autocomplete="off"></div>
+  </div>
+  <div class="field"><label>Flight numbers</label><div class="numgrid">${num("speed", "Speed")}${num("glide", "Glide")}${num("turn", "Turn")}${num("fade", "Fade")}</div></div>
+  <div class="field"><label>Slot <span class="tiny">(left blank, the speed decides)</span></label><div class="row">${DISC_SLOTS.map(([k, , one]) => `<button class="chip${modalDisc.type === k ? " on" : ""}" data-act="dtype" data-type="${k}" aria-pressed="${modalDisc.type === k}">${one}</button>`).join("")}</div></div>
+  <div class="field"><label>Where</label><div class="row">
+    <button class="chip${modalDisc.inBag ? " on" : ""}" data-act="dwhere" data-where="bag" aria-pressed="${modalDisc.inBag}">In the bag</button>
+    <button class="chip${modalDisc.inBag ? "" : " on"}" data-act="dwhere" data-where="shelf" aria-pressed="${!modalDisc.inBag}">On the shelf</button>
+  </div></div>
+  <div class="field"><label for="dnote">Note</label><textarea id="dnote" rows="2">${d ? esc(d.note || "") : ""}</textarea></div>
+  <div class="row nowrap sheetbtns">
+    ${d ? `<button class="btn danger" data-act="bagdel" data-id="${esc(d.id)}">Delete</button>` : ""}
+    <button class="btn" data-act="closemodal">Cancel</button>
+    <button class="btn primary" style="flex:1" data-act="bagsave">Save disc</button>
+  </div>`;
+}
+function markChips(act, attr, value) {
+  document.querySelectorAll(`#modal [data-act="${act}"]`).forEach(b => {
+    const on = b.getAttribute(attr) === value;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+}
+function saveDiscFromForm() {
+  if (!modalDisc) return;
+  const text = (id) => ($("#" + id) ? $("#" + id).value.trim() : "");
+  const mold = text("dmold");
+  if (!mold) { toast("Give the disc a name: its mold, like Buzzz."); return; }
+  const nums = {};
+  for (const k of ["speed", "glide", "turn", "fade"]) {
+    const raw = text("d" + k).replace("−", "-"), n = Number(raw), [lo, hi] = FLIGHT_RANGE[k];
+    if (raw === "" || !isFinite(n) || n < lo || n > hi) {
+      toast(`${k[0].toUpperCase() + k.slice(1)} should be a number from ${fmtNum(lo)} to ${k === "turn" ? "+" + hi : hi}.`);
+      return;
+    }
+    nums[k] = n;
+  }
+  const fields = Object.assign({ brand: text("dbrand"), mold, plastic: text("dplastic"), type: modalDisc.type || slotForSpeed(nums.speed) },
+    nums, { inBag: modalDisc.inBag, note: text("dnote") });
+  let d = modalDisc.id ? state.discs.find(x => x.id === modalDisc.id) : null;
+  if (d) Object.assign(d, fields);
+  else { d = Object.assign({ id: uid("d_") }, fields, { createdAt: new Date().toISOString() }); state.discs.push(d); }
+  scheduleSave("discs", d.id, true);
+  render();
+  openModal(discSheetHTML(d));
+}
+/* pasting a list: read it, say what was found, then add only discs not already saved (matched
+   one for one on maker, mold and plastic, so a second copy in the list is still added once) */
+function bagPasteHTML() {
+  const imp = bagImport;
+  let preview = "", add = "";
+  if (imp) {
+    const n = imp.found.length, inBag = imp.found.filter(d => d.inBag).length, k = imp.fresh.length;
+    preview = `<div class="bagpreview" id="bagpreview" role="status">
+      <p>${n ? `${n} disc${n === 1 ? "" : "s"} found: ${inBag} in the bag, ${n - inBag} on the shelf.` : "No discs found. Each disc needs its mold and four flight numbers, like Buzzz 5/4/-1/1."}</p>
+      ${imp.dupes ? `<p>${imp.dupes} you already have will be left out.</p>` : ""}
+      ${imp.skipped.length ? `<p>Not understood, left out: ${imp.skipped.map(l => `“${esc(l)}”`).join(", ")}</p>` : ""}
+    </div>`;
+    add = k ? `<button class="btn primary block big bagadd" data-act="bagadd">Add ${k} disc${k === 1 ? "" : "s"}</button>`
+      : (n ? `<button class="btn block bagadd" disabled>Nothing new to add</button>` : "");
+  }
+  return `<h3>Paste a list of discs</h3>
+  <p class="sub" style="margin-top:0">One disc per line: maker - mold - plastic - slot - speed/glide/turn/fade. Only the mold and the four numbers are needed. A line saying “Not in the bag” or “Shelf” puts the discs after it on the shelf.</p>
+  <textarea id="bagtext" rows="8" placeholder="Discraft - Buzzz - ESP - Midrange - 5/4/-1/1">${imp ? esc(imp.text) : ""}</textarea>
+  <div class="row nowrap sheetbtns"><button class="btn" data-act="closemodal">Cancel</button><button class="btn${imp ? "" : " primary"}" style="flex:1" data-act="bagread">Read the list</button></div>
+  ${preview}${add}`;
+}
+function readPastedDiscs() {
+  const text = $("#bagtext") ? $("#bagtext").value : "";
+  const out = parseDiscList(text);
+  const have = state.discs.map(discKey);
+  const fresh = out.discs.filter(d => {
+    const i = have.indexOf(discKey(d));
+    if (i < 0) return true;
+    have.splice(i, 1);
+    return false;
+  });
+  bagImport = { text, found: out.discs, fresh, dupes: out.discs.length - fresh.length, skipped: out.skipped };
+  openModal(bagPasteHTML());
+}
+function addPastedDiscs() {
+  if (!bagImport || !bagImport.fresh.length) return;
+  const now = new Date().toISOString(), n = bagImport.fresh.length;
+  bagImport.fresh.forEach(f => {
+    const d = Object.assign({ id: uid("d_") }, f, { createdAt: now });
+    state.discs.push(d);
+    scheduleSave("discs", d.id, true);
+  });
+  closeModal();
+  render();
+  toast(`Added ${n} disc${n === 1 ? "" : "s"} to My Bag.`);
 }
 
 /* ---------- courses ---------- */
@@ -1893,13 +2236,15 @@ async function handleMapFiles(files) {
 
 /* ================= modal & toast ================= */
 let modalCourse = null;
+let modalDisc = null;    // the disc form's slot and where-it-lives chips
+let bagImport = null;    // a pasted list once read: what was found, what's new, what was left out
 function openModal(html) { $("#modal").innerHTML = `<div class="backdrop" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</div></div>`; }
 function closeModal() {
   // uploads made in a course editor that was then cancelled are orphans — clean them up
   if (modalCourse && modalCourse.newAssets && modalCourse.newAssets.length && ASSETS) {
     modalCourse.newAssets.forEach(id => { ASSETS.delete(id).catch(() => {}); });
   }
-  $("#modal").innerHTML = ""; modalCourse = null;
+  $("#modal").innerHTML = ""; modalCourse = null; modalDisc = null; bagImport = null;
 }
 function confirmSheet(title, body, okLabel, act, id) {
   openModal(`<h3>${esc(title)}</h3><p class="sub" style="margin-top:0">${body}</p>
@@ -2180,6 +2525,37 @@ document.addEventListener("click", (e) => {
     case "savecourse": saveCourseFromModal(); break;
     case "delcourse": confirmSheet("Delete this course?", "Past rounds keep their scorecards; the course just leaves your list.", "Delete", "dodelcourse", id); break;
     case "dodelcourse": closeModal(); deleteDoc("courses", id); break;
+    case "bagnew": openModal(discFormHTML(null)); break;
+    case "bagdisc": { const d = state.discs.find(x => x.id === id); if (d) openModal(discSheetHTML(d)); break; }
+    case "bagshelf": {
+      const d = state.discs.find(x => x.id === id);
+      if (!d) break;
+      d.inBag = !d.inBag;
+      scheduleSave("discs", d.id, true);
+      render();
+      openModal(discSheetHTML(d));
+      break;
+    }
+    case "bagedit": { const d = state.discs.find(x => x.id === id); if (d) openModal(discFormHTML(d)); break; }
+    case "dtype": {
+      if (!modalDisc) break;
+      const t = el.getAttribute("data-type");
+      modalDisc.type = modalDisc.type === t ? "" : t; // tapped again: back to following the speed
+      markChips("dtype", "data-type", modalDisc.type);
+      break;
+    }
+    case "dwhere": {
+      if (!modalDisc) break;
+      modalDisc.inBag = el.getAttribute("data-where") === "bag";
+      markChips("dwhere", "data-where", modalDisc.inBag ? "bag" : "shelf");
+      break;
+    }
+    case "bagsave": saveDiscFromForm(); break;
+    case "bagdel": confirmSheet("Delete this disc?", "It leaves My Bag for good. To keep it but not carry it, move it to the shelf instead.", "Delete", "dobagdel", id); break;
+    case "dobagdel": closeModal(); deleteDoc("discs", id); break;
+    case "bagpaste": bagImport = null; openModal(bagPasteHTML()); break;
+    case "bagread": readPastedDiscs(); break;
+    case "bagadd": addPastedDiscs(); break;
     case "statsplayer": state.statsPlayer = el.getAttribute("data-p"); render(); break;
     case "settings": openModal(settingsHTML()); break;
     // reloading takes Cloudflare's sign-in page; every waiting change is in the outbox and comes back after
@@ -2205,6 +2581,16 @@ document.addEventListener("change", (e) => {
     syncModalInputs();
     setModalHoles(parseInt(e.target.value, 10));
   }
+});
+/* a disc's note saves as it's typed, through the outbox like everything else */
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (!t || t.id !== "discnote") return;
+  const d = state.discs.find(x => x.id === t.getAttribute("data-id"));
+  if (!d) return;
+  d.note = t.value;
+  scheduleSave("discs", d.id);
+  if (state.tab === "bag") render();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target && e.target.id === "playerInput") { e.preventDefault(); addPlayerFromInput(); }

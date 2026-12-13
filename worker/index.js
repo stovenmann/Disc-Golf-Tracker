@@ -1,7 +1,7 @@
 /* The scorecard's Worker on Cloudflare (see CLOUDFLARE.md).
 
    It serves the app's own files, and a small API for the page:
-     GET    /api/docs/<collection>        every document in rounds or courses
+     GET    /api/docs/<collection>        every document in rounds, courses or discs
                                           (sends an ETag; answers 304 when nothing changed)
      PUT    /api/docs/<collection>/<id>   save one document; the JSON body is its data
      DELETE /api/docs/<collection>/<id>   delete one document
@@ -20,7 +20,7 @@
    Plain JavaScript with no add-ons: Cloudflare runs this file as it is, and the browser checks in
    test/ run the same file against an in-memory database and file store. */
 
-export const COLLECTIONS = ["rounds", "courses"];
+export const COLLECTIONS = ["rounds", "courses", "discs"];
 export const LIMITS = { doc: 256 * 1024, image: 10 * 1024 * 1024 };
 const DOC_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const MAP_ID = /^[0-9a-f]{32}$/;

@@ -536,6 +536,250 @@ check("Playing alone, the standings show the score with no place", async () => {
   expect("playing alone", [b[0].place, b[0].toPar, b[0].thru, b[0].lead], ["", "+1", "thru 1", false]);
 });
 
+/* ---------- 11. My Bag ---------- */
+const openBag = (a) => a.click('[data-act="tab"][data-tab="bag"]');
+// set an input's value the way typing does, so the page hears it
+function typeInto(a, sel, value) {
+  const el = a.$(sel);
+  if (!el) throw new Error("nothing on screen matches " + sel);
+  el.value = value;
+  el.dispatchEvent(new a.win.Event("input", { bubbles: true }));
+}
+const until = async (fn, ms) => { for (let t = 0; t < (ms || 5000) && !fn(); t += 100) await wait(100); };
+const storedDiscs = (a) => [...a.mock.store.discs.values()];
+const discRow = (fields) => Object.assign({ brand: "", mold: "", plastic: "", type: "", speed: 0, glide: 0, turn: 0, fade: 0, inBag: true, note: "" }, fields);
+
+check("A pasted list of discs is read: brand, mold, plastic, slot, numbers, bag or shelf", async () => {
+  const a = await openApp("seed=empty");
+  const text = [
+    "In the bag",
+    "Innova - Aviar - Putt/Approach - 2/3/0/1",
+    "Discraft - Zone - ESP - Putt/Approach - 4/3/0/3",
+    "Innova - Roc3 - Midrange 5/4/0/3",
+    "MVP - Volt - Neutron - 8/5/-0.5/2",
+    "(lost and found) Dynamic Discs - Escape - Fairway Driver - 9/5/-1/2",
+    "Westside – Hatchet – Tournament – Fairway – 9/6/−2/1",
+    "Wraith 11/5/-1/3",
+    "",
+    "Shelf",
+    "Innova - Firebird - Driver - 9/3/0/4 - backup",
+    "just some words",
+  ].join("\n");
+  const out = JSON.parse(a.js("JSON.stringify(parseDiscList(" + JSON.stringify(text) + "))"));
+  expect("discs read", out.discs, [
+    discRow({ brand: "Innova", mold: "Aviar", type: "putter", speed: 2, glide: 3, turn: 0, fade: 1 }),
+    discRow({ brand: "Discraft", mold: "Zone", plastic: "ESP", type: "putter", speed: 4, glide: 3, turn: 0, fade: 3 }),
+    discRow({ brand: "Innova", mold: "Roc3", type: "midrange", speed: 5, glide: 4, turn: 0, fade: 3 }),
+    discRow({ brand: "MVP", mold: "Volt", plastic: "Neutron", type: "fairway", speed: 8, glide: 5, turn: -0.5, fade: 2 }),
+    discRow({ brand: "Dynamic Discs", mold: "Escape", type: "fairway", speed: 9, glide: 5, turn: -1, fade: 2, note: "lost and found" }),
+    discRow({ brand: "Westside", mold: "Hatchet", plastic: "Tournament", type: "fairway", speed: 9, glide: 6, turn: -2, fade: 1 }),
+    discRow({ mold: "Wraith", type: "driver", speed: 11, glide: 5, turn: -1, fade: 3 }),
+    discRow({ brand: "Innova", mold: "Firebird", type: "driver", speed: 9, glide: 3, turn: 0, fade: 4, inBag: false, note: "backup" }),
+  ]);
+  expect("lines left out", out.skipped, ["just some words"]);
+});
+
+check("Pasting a list adds every disc; pasting it again adds only the new ones", async () => {
+  const a = await openApp("seed=empty");
+  openBag(a);
+  const list = [
+    "In my bag",
+    "Innova - Aviar - Putt/Approach - 2/3/0/1",
+    "Discraft - Zone - ESP - Putt/Approach - 4/3/0/3",
+    "Not in the bag",
+    "Innova - Firebird - Driver - 9/3/0/4",
+    "hello",
+  ];
+  const paste = (lines) => {
+    a.click('[data-act="bagpaste"]');
+    typeInto(a, "#bagtext", lines.join("\n"));
+    a.click('#modal [data-act="bagread"]');
+    return a.$("#bagpreview").textContent.replace(/\s+/g, " ");
+  };
+  let p = paste(list);
+  expectTrue("preview counts, got: " + p, /3 discs found: 2 in the bag, 1 on the shelf/.test(p));
+  expectTrue("preview names the line it couldn't read, got: " + p, /hello/.test(p));
+  expect("add button", a.$('#modal [data-act="bagadd"]').textContent.trim(), "Add 3 discs");
+  a.click('#modal [data-act="bagadd"]');
+  await until(() => a.mock.store.discs.size === 3);
+  expect("stored molds", storedDiscs(a).map((d) => d.mold).sort(), ["Aviar", "Firebird", "Zone"]);
+  expect("Firebird is on the shelf", storedDiscs(a).find((d) => d.mold === "Firebird").inBag, false);
+  expect("rows on screen", a.$$('#main [data-act="bagdisc"].disc').length, 3);
+  p = paste(list.concat(["Innova - Roc3 - Midrange - 5/4/0/3"]));
+  expectTrue("preview leaves out what's already there, got: " + p, /3 you already have will be left out/.test(p));
+  expect("add button the second time", a.$('#modal [data-act="bagadd"]').textContent.trim(), "Add 1 disc");
+  a.click('#modal [data-act="bagadd"]');
+  await until(() => a.mock.store.discs.size === 4);
+  expect("stored after the second paste", a.mock.store.discs.size, 4);
+});
+
+check("The bag chart puts each disc at its speed and turn + fade, with no overlaps", async () => {
+  const a = await openApp("seed=bag");
+  openBag(a);
+  const card = a.$(".chart").getBoundingClientRect();
+  const rows = a.$$(".chart .crow");
+  expect("one row per speed, fastest first", rows.map((r) => r.querySelector(".cs").textContent), ["11", "9", "8", "5", "4", "2"]);
+  let pills = 0;
+  rows.forEach((r) => {
+    const ps = [...r.querySelectorAll(".pill")].map((p) => ({ el: p, d: a.mock.peek("discs", p.getAttribute("data-id")), box: p.getBoundingClientRect() }));
+    pills += ps.length;
+    ps.forEach((p) => {
+      expect(p.d.mold + "'s row", String(p.d.speed), r.querySelector(".cs").textContent);
+      expectTrue(p.d.mold + " sits inside the chart", p.box.left >= card.left - 0.5 && p.box.right <= card.right + 0.5);
+      expect(p.d.mold + " outlined when on the shelf", p.el.classList.contains("shelf"), !p.d.inBag);
+    });
+    ps.forEach((p, i) => ps.slice(i + 1).forEach((q) => {
+      const apart = p.box.right <= q.box.left || q.box.right <= p.box.left || p.box.bottom <= q.box.top || q.box.bottom <= p.box.top;
+      expectTrue(p.d.mold + " and " + q.d.mold + " overlap", apart);
+      const sp = p.d.turn + p.d.fade, sq = q.d.turn + q.d.fade;
+      const cp = (p.box.left + p.box.right) / 2, cq = (q.box.left + q.box.right) / 2;
+      if (sp !== sq) expectTrue(p.d.mold + " and " + q.d.mold + " in turn + fade order", (sp < sq) === (cp < cq));
+      else expectTrue(p.d.mold + " and " + q.d.mold + " share a spot", Math.abs(cp - cq) < 1);
+    }));
+  });
+  expect("every disc on the chart", pills, 10);
+});
+
+check("The bag list groups discs by slot, with the shelf last", async () => {
+  const a = await openApp("seed=bag");
+  openBag(a);
+  expect("overline", a.$(".phead .over").textContent, "8 in the bag · 2 on the shelf");
+  expect("groups", a.$$("#main h2").map((h) => h.textContent), ["Putt & approach · 3", "Midrange · 3", "Fairway drivers · 1", "Distance drivers · 1", "On the shelf · 2"]);
+  const card = (i) => a.$$("#main .bagcard")[i];
+  const molds = (i) => [...card(i).querySelectorAll(".mold")].map((m) => m.textContent);
+  expect("putters, slowest first", molds(0), ["Aviar", "Judge", "Zone"]);
+  expect("midranges, least stable first", molds(1), ["Hex", "Truth", "Roc3"]);
+  expect("shelf", molds(4), ["Firebird", "Wraith"]);
+  const volt = card(2).querySelector(".disc");
+  expect("Volt's numbers", [...volt.querySelectorAll(".fn")].map((n) => n.textContent), ["8", "5", "−0.5", "2"]);
+  expect("Volt's maker and plastic", volt.querySelector(".sub").textContent, "MVP · Neutron");
+});
+
+check("A disc's note is written on its card and saved", async () => {
+  const a = await openApp("seed=bag");
+  openBag(a);
+  a.click('#main .disc[data-id="d_truth"]');
+  expect("card title", a.$("#modal h3").textContent, "Truth");
+  typeInto(a, "#discnote", "Turnover line on hole 7");
+  await until(() => a.mock.peek("discs", "d_truth").note === "Turnover line on hole 7");
+  expect("stored note", a.mock.peek("discs", "d_truth").note, "Turnover line on hole 7");
+  a.click('#modal [data-act="closemodal"]');
+  a.click('#main .disc[data-id="d_truth"]');
+  expect("note on reopening", a.$("#discnote").value, "Turnover line on hole 7");
+  expectTrue("the note shows in the list", /Turnover line/.test(a.$('#main .disc[data-id="d_truth"]').textContent));
+});
+
+check("Moving a disc to the shelf and back saves and moves it", async () => {
+  const a = await openApp("seed=bag");
+  openBag(a);
+  a.click('.chart .pill[data-id="d_hex"]');                 // a disc opens from the chart too
+  expect("card title", a.$("#modal h3").textContent, "Hex");
+  a.click('#modal [data-act="bagshelf"]');
+  await until(() => a.mock.peek("discs", "d_hex").inBag === false);
+  expect("stored on the shelf", a.mock.peek("discs", "d_hex").inBag, false);
+  expect("overline", a.$(".phead .over").textContent, "7 in the bag · 3 on the shelf");
+  expectTrue("Hex is listed on the shelf", [...a.$$("#main .bagcard").pop().querySelectorAll(".mold")].some((m) => m.textContent === "Hex"));
+  expect("button now puts it back", a.$('#modal [data-act="bagshelf"]').textContent.trim(), "Put in bag");
+  a.click('#modal [data-act="bagshelf"]');
+  await until(() => a.mock.peek("discs", "d_hex").inBag === true);
+  expect("stored back in the bag", a.mock.peek("discs", "d_hex").inBag, true);
+});
+
+check("A disc can be added, edited and deleted", async () => {
+  const a = await openApp("seed=bag");
+  openBag(a);
+  a.click('[data-act="bagnew"]');
+  typeInto(a, "#dbrand", "Kastaplast");
+  typeInto(a, "#dmold", "Berg");
+  typeInto(a, "#dplastic", "K1");
+  a.click('#modal [data-act="dtype"][data-type="putter"]');
+  typeInto(a, "#dspeed", "1");
+  typeInto(a, "#dglide", "1");
+  typeInto(a, "#dturn", "0");
+  typeInto(a, "#dfade", "2");
+  typeInto(a, "#dnote", "Approach only");
+  a.click('#modal [data-act="bagsave"]');
+  await until(() => storedDiscs(a).some((d) => d.mold === "Berg"));
+  const [id] = [...a.mock.store.discs.entries()].find(([, d]) => d.mold === "Berg");
+  const berg = a.mock.peek("discs", id);
+  expect("stored disc", [berg.brand, berg.plastic, berg.type, berg.speed, berg.glide, berg.turn, berg.fade, berg.inBag, berg.note],
+    ["Kastaplast", "K1", "putter", 1, 1, 0, 2, true, "Approach only"]);
+  a.click('#main .disc[data-id="' + id + '"]');
+  a.click('#modal [data-act="bagedit"]');
+  expect("form starts with its mold", a.$("#dmold").value, "Berg");
+  typeInto(a, "#dfade", "1.5");
+  a.click('#modal [data-act="bagsave"]');
+  await until(() => a.mock.peek("discs", id).fade === 1.5);
+  expect("stored after the edit", a.mock.peek("discs", id).fade, 1.5);
+  a.click('#main .disc[data-id="' + id + '"]');
+  a.click('#modal [data-act="bagedit"]');
+  a.click('#modal [data-act="bagdel"]');
+  a.click('#modal [data-act="dobagdel"]');
+  await until(() => !a.mock.store.discs.has(id));
+  expect("stored after delete", a.mock.peek("discs", id), null);
+  expect("gone from the list", a.$$('#main .disc[data-id="' + id + '"]').length, 0);
+});
+
+check("A disc with no name, or numbers that can't be right, isn't saved", async () => {
+  const a = await openApp("seed=bag");
+  openBag(a);
+  const fill = (mold, turn) => {
+    a.click('[data-act="bagnew"]');
+    typeInto(a, "#dmold", mold);
+    typeInto(a, "#dspeed", "7");
+    typeInto(a, "#dglide", "5");
+    typeInto(a, "#dturn", turn);
+    typeInto(a, "#dfade", "1");
+    a.click('#modal [data-act="bagsave"]');
+  };
+  fill("", "-1");
+  expectTrue("asks for a name, got: " + a.toast(), /name/i.test(a.toast()));
+  expectTrue("the form stays open", a.$("#dmold"));
+  a.click('#modal [data-act="closemodal"]');
+  fill("Teebird", "-9");
+  expectTrue("says which number, got: " + a.toast(), /turn/i.test(a.toast()));
+  a.click('#modal [data-act="closemodal"]');
+  await wait(1200);
+  expect("nothing new stored", a.mock.store.discs.size, 10);
+});
+
+check("A disc note written with no signal is kept and saves once back online", async () => {
+  const a = await openApp("seed=bag&fail=1");
+  openBag(a);
+  a.click('#main .disc[data-id="d_roc"]');
+  typeInto(a, "#discnote", "Flex shots");
+  await wait(1600);
+  expect("stored note while offline", a.mock.peek("discs", "d_roc").note, "");
+  a.mock.setFail(false);
+  a.win.dispatchEvent(new a.win.Event("online"));
+  await until(() => a.mock.peek("discs", "d_roc").note === "Flex shots");
+  expect("stored note once back online", a.mock.peek("discs", "d_roc").note, "Flex shots");
+});
+
+check("A disc note not yet saved survives closing the app", async () => {
+  let a = await openApp("seed=bag&fail=1");
+  openBag(a);
+  a.click('#main .disc[data-id="d_heat"]');
+  typeInto(a, "#discnote", "Big anhyzer");
+  await wait(300);                          // closed before the save could land
+  a = await openApp("seed=bag");           // reopened with signal; the store never got it
+  await until(() => a.mock.peek("discs", "d_heat").note === "Big anhyzer");
+  expect("stored note after reopening", a.mock.peek("discs", "d_heat").note, "Big anhyzer");
+});
+
+check("Five tabs fit across a phone, and Bag opens My Bag", async () => {
+  const a = await openApp("seed=empty");
+  const tabs = a.$$("#tabs button");
+  expect("tabs", tabs.map((t) => t.textContent.trim()), ["Play", "Rounds", "Stats", "Bag", "Courses"]);
+  tabs.forEach((t) => expectTrue(t.textContent.trim() + " fits its tab", t.scrollWidth <= t.clientWidth + 1));
+  expectTrue("all five in one row", tabs.every((t) => Math.abs(t.getBoundingClientRect().top - tabs[0].getBoundingClientRect().top) < 1));
+  expect("the tab bar doesn't scroll sideways", a.$("#tabs").scrollWidth <= a.$("#tabs").clientWidth + 1, true);
+  openBag(a);
+  expect("title", a.$(".phead h1").textContent, "My Bag");
+  expectTrue("an empty bag offers to paste a list", a.$('#main [data-act="bagpaste"]'));
+  expectTrue("and to add a disc", a.$('#main [data-act="bagnew"]'));
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");

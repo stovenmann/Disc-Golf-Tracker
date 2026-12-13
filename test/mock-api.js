@@ -48,6 +48,22 @@
 
   const maple = { name: "Maple Hollow", pars: nine(3), mapUrl: "", mapAssets: [aid("a"), aid("b")], createdAt: iso(40) };
   const roundOn = (extra) => Object.assign({ courseId: "c_maple", courseName: "Maple Hollow", pars: nine(3) }, extra);
+  const disc = (brand, mold, plastic, type, speed, glide, turn, fade, inBag, note) =>
+    ({ brand, mold, plastic, type, speed, glide, turn, fade, inBag, note: note || "", createdAt: iso(5) });
+  function bagOf() {
+    return {
+      d_aviar: disc("Innova", "Aviar", "DX", "putter", 2, 3, 0, 1, true),
+      d_judge: disc("Dynamic Discs", "Judge", "Classic", "putter", 2, 4, 0, 1, true),
+      d_zone: disc("Discraft", "Zone", "ESP", "putter", 4, 3, 0, 3, true),
+      d_roc: disc("Innova", "Roc3", "Champion", "midrange", 5, 4, 0, 3, true),
+      d_truth: disc("Dynamic Discs", "Truth", "Lucid", "midrange", 5, 5, 0, 2, true),
+      d_hex: disc("Axiom", "Hex", "Neutron", "midrange", 5, 5, -1, 1, true),
+      d_volt: disc("MVP", "Volt", "Neutron", "fairway", 8, 5, -0.5, 2, true),
+      d_heat: disc("Discraft", "Heat", "ESP", "driver", 9, 6, -3, 1, true),
+      d_firebird: disc("Innova", "Firebird", "Champion", "fairway", 9, 3, 0, 4, false),
+      d_wraith: disc("Innova", "Wraith", "Star", "driver", 11, 5, -1, 3, false, "Too much for me"),
+    };
+  }
 
   const SEEDS = {
     empty: {},
@@ -109,6 +125,8 @@
         }),
       },
     },
+    // a made-up bag: ten discs, two on the shelf, two putters at the same spot on the chart
+    bag: { discs: bagOf() },
     // one full round at +5 and one round finished early after 3 holes at -2
     partial: {
       courses: { c_maple: maple },
@@ -121,8 +139,8 @@
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const seed = SEEDS[q.get("seed") || "empty"] || {};
-  const store = { courses: new Map(), rounds: new Map() };
-  const versions = { courses: 0, rounds: 0 };
+  const store = { courses: new Map(), rounds: new Map(), discs: new Map() };
+  const versions = { courses: 0, rounds: 0, discs: 0 };
   const EPOCH = Math.floor(Math.random() * 1e12); // each page load is a different "database", as on the Worker
   Object.keys(seed).forEach((c) => Object.entries(seed[c]).forEach(([id, d]) => store[c].set(id, clone(d))));
   const maps = new Map();

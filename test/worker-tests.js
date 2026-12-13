@@ -200,6 +200,18 @@
     same("courses kept apart from rounds", (await t.call("GET", "/api/docs/courses")).body.docs.length, 1);
   });
 
+  check("discs save, list and delete, kept apart from rounds and courses", async () => {
+    const t = await setup();
+    const disc = { brand: "Innova", mold: "Aviar", plastic: "DX", type: "putter", speed: 2, glide: 3, turn: 0, fade: 1, inBag: true, note: "" };
+    same("empty at first", (await t.call("GET", "/api/docs/discs")).body.docs, []);
+    same("save a disc", (await t.call("PUT", "/api/docs/discs/d_one", putJSON(disc))).status, 200);
+    same("the disc comes back exactly", (await t.call("GET", "/api/docs/discs")).body.docs, [{ id: "d_one", data: disc }]);
+    same("rounds untouched", (await t.call("GET", "/api/docs/rounds")).body.docs, []);
+    same("courses untouched", (await t.call("GET", "/api/docs/courses")).body.docs, []);
+    same("delete", (await t.call("DELETE", "/api/docs/discs/d_one")).status, 200);
+    same("gone after delete", (await t.call("GET", "/api/docs/discs")).body.docs, []);
+  });
+
   check("bad saves are refused and change nothing", async () => {
     const t = await setup();
     same("unknown collection", (await t.call("GET", "/api/docs/secrets")).status, 404);
