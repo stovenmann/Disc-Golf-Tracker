@@ -640,19 +640,52 @@ check("The bag chart puts each disc at its speed and turn + fade, with no overla
   expect("every disc on the chart", pills, 10);
 });
 
-check("The bag list groups discs by slot, with the shelf last", async () => {
+// a section of the bag list, by slot ("driver", "fairway", "midrange", "putter" or "shelf")
+const slot = (a, key) => a.$('#main .bagslot[data-slot="' + key + '"]');
+const slotOpen = (a, key) => slot(a, key).querySelector(".slothead").getAttribute("aria-expanded") === "true";
+const slotMolds = (a, key) => [...slot(a, key).querySelectorAll(".disc .mold")].map((m) => m.textContent);
+const shown = (el) => !!el && el.getClientRects().length > 0;
+
+check("The bag list runs drivers to putters, fastest first, with the shelf last", async () => {
   const a = await openApp("seed=bag");
   openBag(a);
   expect("overline", a.$(".phead .over").textContent, "8 in the bag · 2 on the shelf");
-  expect("groups", a.$$("#main h2").map((h) => h.textContent), ["Putt & approach · 3", "Midrange · 3", "Fairway drivers · 1", "Distance drivers · 1", "On the shelf · 2"]);
-  const card = (i) => a.$$("#main .bagcard")[i];
-  const molds = (i) => [...card(i).querySelectorAll(".mold")].map((m) => m.textContent);
-  expect("putters, slowest first", molds(0), ["Aviar", "Judge", "Zone"]);
-  expect("midranges, least stable first", molds(1), ["Hex", "Truth", "Roc3"]);
-  expect("shelf", molds(4), ["Firebird", "Wraith"]);
-  const volt = card(2).querySelector(".disc");
+  expect("sections", a.$$("#main .bagslot .stitle").map((h) => h.textContent),
+    ["Distance drivers · 1", "Fairway drivers · 1", "Midrange · 3", "Putt & approach · 3", "On the shelf · 2"]);
+  expect("putters, fastest first", slotMolds(a, "putter"), ["Zone", "Aviar", "Judge"]);
+  expect("midranges, least stable first at the same speed", slotMolds(a, "midrange"), ["Hex", "Truth", "Roc3"]);
+  expect("shelf, fastest first", slotMolds(a, "shelf"), ["Wraith", "Firebird"]);
+  const volt = slot(a, "fairway").querySelector(".disc");
   expect("Volt's numbers", [...volt.querySelectorAll(".fn")].map((n) => n.textContent), ["8", "5", "−0.5", "2"]);
   expect("Volt's maker and plastic", volt.querySelector(".sub").textContent, "MVP · Neutron");
+});
+
+check("Every bag section starts collapsed, opens and closes, and stays open while you work in it", async () => {
+  let a = await openApp("seed=bag");
+  openBag(a);
+  ["driver", "fairway", "midrange", "putter", "shelf"].forEach((k) => {
+    expect(k + " collapsed when the tab opens", slotOpen(a, k), false);
+    expect(k + "'s discs hidden", [...slot(a, k).querySelectorAll(".disc")].some(shown), false);
+  });
+  expect("a collapsed section names its discs", slot(a, "midrange").querySelector(".smolds").textContent, "Hex · Truth · Roc3");
+  a.click('#main .slothead[data-slot="midrange"]');
+  expect("midrange open after a tap", slotOpen(a, "midrange"), true);
+  expect("its discs shown", [...slot(a, "midrange").querySelectorAll(".disc")].every(shown), true);
+  expect("the others still collapsed", ["driver", "fairway", "putter", "shelf"].map((k) => slotOpen(a, k)), [false, false, false, false]);
+  a.click('#main .disc[data-id="d_hex"]');
+  a.click('#modal [data-act="bagshelf"]');       // a change redraws the list: what was open stays open
+  a.click('#modal [data-act="closemodal"]');
+  expect("midrange still open after a change", slotOpen(a, "midrange"), true);
+  expect("Truth and Roc3 still shown", slotMolds(a, "midrange"), ["Truth", "Roc3"]);
+  a.click('[data-act="tab"][data-tab="play"]');
+  openBag(a);
+  expect("still open after visiting another tab", slotOpen(a, "midrange"), true);
+  a.click('#main .slothead[data-slot="midrange"]');
+  expect("midrange closed after a second tap", slotOpen(a, "midrange"), false);
+  a.click('#main .slothead[data-slot="shelf"]');
+  a = await openApp("seed=bag");                 // opening the app again: all collapsed
+  openBag(a);
+  expect("shelf collapsed on reopening", slotOpen(a, "shelf"), false);
 });
 
 check("A disc's note is written on its card and saved", async () => {
@@ -678,7 +711,7 @@ check("Moving a disc to the shelf and back saves and moves it", async () => {
   await until(() => a.mock.peek("discs", "d_hex").inBag === false);
   expect("stored on the shelf", a.mock.peek("discs", "d_hex").inBag, false);
   expect("overline", a.$(".phead .over").textContent, "7 in the bag · 3 on the shelf");
-  expectTrue("Hex is listed on the shelf", [...a.$$("#main .bagcard").pop().querySelectorAll(".mold")].some((m) => m.textContent === "Hex"));
+  expectTrue("Hex is listed on the shelf", slotMolds(a, "shelf").includes("Hex"));
   expect("button now puts it back", a.$('#modal [data-act="bagshelf"]').textContent.trim(), "Put in bag");
   a.click('#modal [data-act="bagshelf"]');
   await until(() => a.mock.peek("discs", "d_hex").inBag === true);

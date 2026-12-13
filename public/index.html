@@ -482,7 +482,15 @@ input::placeholder { color: var(--muted); }
 .cticks span { position: absolute; transform: translateX(-50%); }
 .caxis { display: flex; justify-content: space-between; margin: 2px 0 0 28px; font-size: 11px; font-weight: 600; color: var(--ink2); }
 .cnote { margin: 8px 0 0; }
-.bagcard { padding: 4px 14px; }
+.bagslot { padding: 0; }
+.slothead { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+.slothead .sht { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.slothead .stitle { font-family: var(--font-display); font-size: 19px; line-height: 1.2; }
+.slothead .smolds { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bagslot.open .smolds { display: none; }
+.slothead svg { flex: none; color: var(--muted); transition: transform 0.15s ease; }
+.bagslot.open .slothead svg { transform: rotate(180deg); }
+.slotbody { padding: 0 14px 4px; }
 .fnhead, .disc { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 34px); align-items: center; gap: 0 8px; }
 .fnhead { padding: 8px 0 4px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-align: center; }
 .disc { width: 100%; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; }
@@ -889,6 +897,7 @@ const state = {
   courses: [],
   rounds: [],
   discs: [],
+  bagOpen: {},              // My Bag sections opened since the app opened; all start collapsed
   dbStatus: "connecting",   // connecting | connected | local
   readOnly: false,
   loaded: false,
@@ -1594,12 +1603,13 @@ function viewScorecard(r) {
 }
 
 /* ---------- my bag ---------- */
-/* a bag's slots, in the order they're listed: [key, heading over the list, one disc's slot] */
+/* a bag's slots, in the order they're listed, drivers on top as Steve asked:
+   [key, the section's title, one disc's slot] */
 const DISC_SLOTS = [
-  ["putter", "Putt & approach", "Putt & approach"],
-  ["midrange", "Midrange", "Midrange"],
-  ["fairway", "Fairway drivers", "Fairway driver"],
   ["driver", "Distance drivers", "Distance driver"],
+  ["fairway", "Fairway drivers", "Fairway driver"],
+  ["midrange", "Midrange", "Midrange"],
+  ["putter", "Putt & approach", "Putt & approach"],
 ];
 // the numbers a real disc can have; anything outside is a typing slip
 const FLIGHT_RANGE = { speed: [1, 15], glide: [0, 7], turn: [-5, 2], fade: [0, 6] };
@@ -1615,7 +1625,8 @@ function slotOf(text) {
 const fmtNum = (n) => (n < 0 ? "−" + Math.abs(n) : String(n));
 const stability = (d) => d.turn + d.fade;
 const discKey = (d) => [d.brand, d.mold, d.plastic].map(s => String(s || "").trim().toLowerCase()).join("|");
-const bySpeed = (a, b) => a.speed - b.speed || stability(a) - stability(b) || a.mold.localeCompare(b.mold);
+// in a section, fastest first, like the chart; at the same speed, least stable first
+const bySpeed = (a, b) => b.speed - a.speed || stability(a) - stability(b) || a.mold.localeCompare(b.mold);
 
 /* Read a pasted list of discs, one per line, as Steve writes them:
      Discraft - Buzzz - ESP - Midrange - 5/4/-1/1
@@ -1713,15 +1724,26 @@ function discRowHTML(d) {
 }
 function bagListHTML(discs) {
   const head = `<div class="fnhead" aria-hidden="true"><span></span><span>Speed</span><span>Glide</span><span>Turn</span><span>Fade</span></div>`;
-  const card = (title, ds) => `<h2>${title} · ${ds.length}</h2><div class="card bagcard">${head}${ds.map(discRowHTML).join("")}</div>`;
+  // each section starts collapsed, naming its discs; a tap opens it, and it stays open (state.bagOpen)
+  // until it's tapped again or the app is closed
+  const card = (key, title, ds) => {
+    const open = !!state.bagOpen[key];
+    return `<section class="card bagslot${open ? " open" : ""}" data-slot="${key}">
+      <button class="slothead" data-act="bagslot" data-slot="${key}" aria-expanded="${open}" aria-controls="slot-${key}">
+        <span class="sht"><span class="stitle">${title} · ${ds.length}</span><span class="smolds">${esc(ds.map(d => d.mold).join(" · "))}</span></span>
+        ${icon("chevron", 18, 2)}
+      </button>
+      <div class="slotbody" id="slot-${key}"${open ? "" : " hidden"}>${head}${ds.map(discRowHTML).join("")}</div>
+    </section>`;
+  };
   const bag = discs.filter(d => d.inBag), shelf = discs.filter(d => !d.inBag).sort(bySpeed);
   let html = DISC_SLOTS.map(([k, title]) => {
     const ds = bag.filter(d => d.type === k).sort(bySpeed);
-    return ds.length ? card(title, ds) : "";
+    return ds.length ? card(k, title, ds) : "";
   }).join("");
   const other = bag.filter(d => !DISC_SLOTS.some(s => s[0] === d.type)).sort(bySpeed); // a slot this version doesn't know
-  if (other.length) html += card("Other", other);
-  if (shelf.length) html += card("On the shelf", shelf);
+  if (other.length) html += card("other", "Other", other);
+  if (shelf.length) html += card("shelf", "On the shelf", shelf);
   return html;
 }
 function viewBag() {
@@ -2556,6 +2578,18 @@ document.addEventListener("click", (e) => {
     case "bagpaste": bagImport = null; openModal(bagPasteHTML()); break;
     case "bagread": readPastedDiscs(); break;
     case "bagadd": addPastedDiscs(); break;
+    case "bagslot": {
+      // opened or closed in place, so the list doesn't jump; later redraws keep it from state
+      const key = el.getAttribute("data-slot"), open = state.bagOpen[key] = !state.bagOpen[key];
+      const sec = el.closest(".bagslot");
+      if (sec) {
+        sec.classList.toggle("open", open);
+        el.setAttribute("aria-expanded", String(open));
+        const body = sec.querySelector(".slotbody");
+        if (body) body.hidden = !open;
+      }
+      break;
+    }
     case "statsplayer": state.statsPlayer = el.getAttribute("data-p"); render(); break;
     case "settings": openModal(settingsHTML()); break;
     // reloading takes Cloudflare's sign-in page; every waiting change is in the outbox and comes back after

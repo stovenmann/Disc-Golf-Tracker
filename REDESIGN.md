@@ -57,8 +57,11 @@ name and number on the canvas is sample data.
   - It opens on a bag chart: speed up the side, stability (turn + fade) across, one pill per
     disc. Filled pills are in the bag, outlined ones on the shelf. Pills that would touch in a
     row are stacked. It's drawn for a right-hand backhand.
-  - Below it, the discs by slot (putt & approach, midrange, fairway drivers, distance drivers)
-    with their four numbers, and the shelf last.
+  - Below it, the discs by slot, drivers on top: distance drivers, fairway drivers, midrange,
+    putt & approach, then the shelf. Inside each, the fastest disc comes first, as on the chart.
+    Each section starts collapsed, showing its count and the molds in it, and opens with a tap
+    to show the four numbers. An open section stays open while the app is open (Steve asked for
+    this on 2026-12-13).
   - Tapping a disc, in the chart or the list, opens its card: a drawing of its flight, the four
     numbers, and a note that saves as it's typed. From there it moves to the shelf and back, or
     is edited or deleted.

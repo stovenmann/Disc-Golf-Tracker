@@ -98,9 +98,9 @@ python -m http.server 8766 --bind 127.0.0.1 --directory test
 ```
 
 Then open http://127.0.0.1:8766/tests.html in a browser tab you can see: background tabs slow
-timers and throw the checks off. All 57 should pass:
+timers and throw the checks off. All 58 should pass:
 - 13 check the Cloudflare Worker (`worker/index.js`) that serves the app (see `CLOUDFLARE.md`);
-- 44 check the app itself.
+- 45 check the app itself.
 
 Add `?only=<words>` to run some of them, for example `?only=Worker`.
 
