@@ -905,6 +905,7 @@ const state = {
   holeIdx: 0,
   setup: null,              // {courseId, players:[]}
   statsPlayer: null,
+  statsHoles: null,         // Stats shows rounds of this many holes: 18, or 9 for front and back 9s
   expanded: {},
 };
 let DB = null;
@@ -1210,9 +1211,30 @@ function collectionKey(kind) {
 })();
 
 /* ---------- opening a round ---------- */
+/* ---------- the holes a round plays: all of them, or the front or back nine of an 18 ---------- */
+const NINES = { front: "Front 9", back: "Back 9" };
+/* A round's nine: picked at tee-off, or, for a finished round on an 18, spotted from the holes that
+   were scored, when they are exactly holes 1-9 or 10-18. Otherwise null: the whole course. */
+function nineOf(r) {
+  if (!r || !Array.isArray(r.pars) || r.pars.length !== 18) return null;
+  if (r.nine === "front" || r.nine === "back") return r.nine;
+  if (r.status !== "done") return null;
+  const scored = r.pars.map((_, h) => r.players.some((_, pi) => typeof (((r.scores || {})[pi] || [])[h]) === "number"));
+  const front = scored.slice(0, 9), back = scored.slice(9);
+  if (front.every(Boolean) && !back.some(Boolean)) return "front";
+  if (back.every(Boolean) && !front.some(Boolean)) return "back";
+  return null;
+}
+function roundHoles(r) {
+  const n = nineOf(r), all = r.pars.map((_, h) => h);
+  return n === "front" ? all.slice(0, 9) : n === "back" ? all.slice(9) : all;
+}
+const roundPar = (r) => sum(roundHoles(r).map(h => r.pars[h]));
+const nineLabel = (r) => (nineOf(r) ? " · " + NINES[nineOf(r)] : "");
 function firstOpenHole(r) {
-  const i = r.pars.findIndex((_, h) => r.players.some((_, pi) => typeof (((r.scores || {})[pi] || [])[h]) !== "number"));
-  return i < 0 ? r.pars.length - 1 : i;
+  const holes = roundHoles(r);
+  const i = holes.find(h => r.players.some((_, pi) => typeof (((r.scores || {})[pi] || [])[h]) !== "number"));
+  return i === undefined ? holes[holes.length - 1] : i;
 }
 function openRound(r) {
   state.activeRoundId = r.id;
@@ -1519,7 +1541,7 @@ function viewPlay() {
       return `<div class="card spread">
         <div class="rsum">
           <span class="cn">${esc(r.courseName)}</span>
-          <span class="sub">${fmtDate(r.date)} · thru ${played}/${r.pars.length}</span>
+          <span class="sub">${fmtDate(r.date)}${nineLabel(r)} · thru ${played}/${roundHoles(r).length}</span>
           <span class="sub">${line}</span>
         </div>
         <button class="btn small primary" data-act="resume" data-id="${r.id}">Resume</button>
@@ -1551,6 +1573,17 @@ function viewSetup() {
       <button class="chip" data-act="newcourse">+ New course</button>
     </div>
   </section>
+  ${(() => {
+    const c = courses.find(x => x.id === s.courseId);
+    if (!c || c.pars.length !== 18) return "";
+    return `<section class="group">
+    <span class="glabel">Holes</span>
+    <div class="row">${[["", "All 18"], ["front", "Front 9"], ["back", "Back 9"]].map(([k, label]) => {
+      const on = (s.nine || "") === k;
+      return `<button class="chip ${on ? "on" : ""}" data-act="picknine" data-nine="${k}" aria-pressed="${on}">${on ? icon("check", 14, 2.4) : ""}${label}</button>`;
+    }).join("")}</div>
+  </section>`;
+  })()}
   <section class="group">
     <span class="glabel">Players</span>
     <div class="row">
@@ -1564,11 +1597,13 @@ function viewSetup() {
   <button class="btn primary block big teeoff" data-act="startround">Tee off</button>`;
 }
 function viewScorecard(r) {
-  const h = Math.min(state.holeIdx, r.pars.length - 1);
+  const holes = roundHoles(r);
+  if (holes.indexOf(state.holeIdx) < 0) state.holeIdx = holes[0]; // never on a hole outside its nine
+  const h = state.holeIdx, at = holes.indexOf(h);
   const par = r.pars[h];
-  const last = h >= r.pars.length - 1;
+  const last = at === holes.length - 1;
   const holeDone = (i) => r.players.every((_, pi) => typeof ((r.scores[pi] || [])[i]) === "number");
-  const strip = r.pars.map((_, i) => {
+  const strip = holes.map(i => {
     const cls = i === h ? "cur" : holeDone(i) ? "done" : "";
     return `<button data-act="gohole" data-i="${i}" class="${cls}" aria-label="Hole ${i + 1}${holeDone(i) ? ", scored" : ""}"${i === h ? ' aria-current="step"' : ""}>${i + 1}</button>`;
   }).join("");
@@ -1581,7 +1616,7 @@ function viewScorecard(r) {
       <button class="stepbtn" data-act="score" data-p="${pi}" data-d="1" aria-label="Plus one for ${esc(p)}">+</button>
     </div>`;
   }).join("");
-  return pageHead(`${esc(fmtDate(r.date))} · Par ${sum(r.pars)}`, esc(r.courseName),
+  return pageHead(`${esc(fmtDate(r.date))}${nineLabel(r)} · Par ${roundPar(r)}`, esc(r.courseName),
     mapButton(r.courseName, state.courses.find(c => c.id === r.courseId), true) +
     `<button class="iconbtn" data-act="exitround" aria-label="Pause round" title="Pause">${icon("pause", 20, 2)}</button>`, "round") + banner() + `
   <div class="standpin">${standingsHTML(r)}</div>
@@ -1591,7 +1626,7 @@ function viewScorecard(r) {
     ${rows}
   </div>
   <div class="navrow">
-    <button class="btn big" data-act="prevhole" ${h === 0 ? "disabled" : ""}>‹ ${h === 0 ? "Prev" : "Hole " + h}</button>
+    <button class="btn big" data-act="prevhole" ${at === 0 ? "disabled" : ""}>‹ ${at === 0 ? "Prev" : "Hole " + (holes[at - 1] + 1)}</button>
     ${!last
       ? `<button class="btn primary big grow" data-act="nexthole">Next hole ›</button>`
       : `<button class="btn primary big grow" data-act="finish">Finish round</button>`}
@@ -1949,14 +1984,14 @@ function viewHistory() {
     const line = r.players.map((p, i) => {
       const t = totals(r, i);
       const cls = t.toPar < 0 ? "good" : t.toPar > 0 ? "bad" : "";
-      const thru = t.played < r.pars.length ? ` <span class="tiny">thru ${t.played}</span>` : "";
+      const thru = t.played < roundHoles(r).length ? ` <span class="tiny">thru ${t.played}</span>` : "";
       return `<span class="pscore">${esc(p)} <span class="pm ${cls}">${t.strokes} (${fmtPar(t.toPar)})</span>${thru}</span>`;
     }).join("");
     return `<div class="card">
       <button class="rtoggle" data-act="togglern" data-id="${r.id}" aria-expanded="${open}">
         <div class="rsum">
           <span class="cn">${esc(r.courseName)}</span>
-          <span class="tiny">${fmtDate(r.date)} · par ${sum(r.pars)}</span>
+          <span class="tiny">${fmtDate(r.date)}${nineLabel(r)} · par ${roundPar(r)}</span>
           <span class="pscores">${line}</span>
         </div>
         <span class="chev ${open ? "up" : ""}">${icon("chevron", 20)}</span>
@@ -1968,7 +2003,7 @@ function viewHistory() {
 }
 function historyTable(r) {
   const head = `<tr><th>Hole</th><th>Par</th>${r.players.map(p => `<th class="pl">${esc(p)}</th>`).join("")}</tr>`;
-  const body = r.pars.map((par, h) => `<tr>
+  const body = roundHoles(r).map(h => ({ h, par: r.pars[h] })).map(({ h, par }) => `<tr>
     <td class="hl">${h + 1}</td><td class="hl">${par}</td>
     ${r.players.map((_, pi) => {
       const s = (r.scores[pi] || [])[h];
@@ -1977,7 +2012,7 @@ function historyTable(r) {
       return `<td><span class="mark ${cls}">${s}</span></td>`;
     }).join("")}
   </tr>`).join("");
-  const tot = `<tr class="tot"><td class="hl">Total</td><td class="hl">${sum(r.pars)}</td>${r.players.map((_, pi) => {
+  const tot = `<tr class="tot"><td class="hl">Total</td><td class="hl">${roundPar(r)}</td>${r.players.map((_, pi) => {
     const t = totals(r, pi);
     return `<td>${t.strokes} <span class="tiny">(${fmtPar(t.toPar)})</span></td>`;
   }).join("")}</tr>`;
@@ -1995,7 +2030,7 @@ function allPlayers() {
 function playerRounds(name) {
   return state.rounds
     .filter(r => r.status === "done" && r.players.indexOf(name) >= 0)
-    .map(r => ({ r, t: totals(r, r.players.indexOf(name)) }))
+    .map(r => ({ r, t: totals(r, r.players.indexOf(name)), holes: roundHoles(r).length }))
     .filter(x => x.t.played > 0)
     .sort((a, b) => (a.r.date || "").localeCompare(b.r.date || ""));
 }
@@ -2006,13 +2041,21 @@ function viewStats() {
   if (!state.loaded) return html + `<div class="empty">Loading…</div>`;
   if (!players.length) return html + `<div class="empty">Finish a round and your numbers show up here:<br>best round, average vs par, and the trend.</div>`;
   const name = state.statsPlayer;
-  // bests, averages and the trend use complete rounds only: a round finished early isn't comparable
+  // bests, averages and the trend use complete rounds only: a round finished early isn't comparable.
+  // A front or back 9 is complete at nine holes, and 9s and 18s are kept apart, by the holes played.
   const all = playerRounds(name);
-  const prs = all.filter(x => x.t.played === x.r.pars.length);
-  const early = all.length - prs.length;
+  const complete = all.filter(x => x.t.played === x.holes);
+  const early = all.length - complete.length;
+  const sizes = [...new Set(complete.map(x => x.holes))].sort((a, b) => b - a);
+  if (sizes.indexOf(state.statsHoles) < 0) state.statsHoles = sizes.indexOf(18) >= 0 ? 18 : (sizes[0] || 18);
+  const prs = complete.filter(x => x.holes === state.statsHoles);
   if (players.length > 1) {
     html += `<div class="row" style="margin-bottom:12px">${players.map(p =>
       `<button class="chip pick ${p === name ? "on" : ""}" data-act="statsplayer" data-p="${esc(p)}" aria-pressed="${p === name}">${esc(p)}</button>`).join("")}</div>`;
+  }
+  if (sizes.length > 1 || (sizes.length === 1 && sizes[0] !== 18)) {
+    html += `<div class="row" style="margin-bottom:12px">${sizes.map(n =>
+      `<button class="chip pick ${n === state.statsHoles ? "on" : ""}" data-act="statsholes" data-n="${n}" aria-pressed="${n === state.statsHoles}">${n} holes</button>`).join("")}</div>`;
   }
   const best = prs.length ? Math.min.apply(null, prs.map(x => x.t.toPar)) : null;
   const avg = prs.length ? sum(prs.map(x => x.t.toPar)) / prs.length : null;
@@ -2032,7 +2075,7 @@ function viewStats() {
   }
   const byCourse = {};
   prs.forEach(x => {
-    const k = x.r.courseName;
+    const k = x.r.courseName + nineLabel(x.r);
     if (!byCourse[k] || x.t.toPar < byCourse[k].toPar) byCourse[k] = { toPar: x.t.toPar, strokes: x.t.strokes, date: x.r.date };
   });
   const keys = Object.keys(byCourse).sort();
@@ -2065,7 +2108,7 @@ function trendSVG(prs) {
   min = Math.min(min, ticks[0]); max = Math.max(max, ticks[ticks.length - 1]);
   const x = (i) => prs.length === 1 ? (padL + (W - padL - padR) / 2) : padL + (W - padL - padR) * i / (prs.length - 1);
   const y = (v) => padT + (H - padT - padB) * (max - v) / (max - min);
-  chartPts = prs.map((p, i) => ({ cx: x(i), cy: y(p.t.toPar), v: p.t.toPar, date: p.r.date, course: p.r.courseName, strokes: p.t.strokes }));
+  chartPts = prs.map((p, i) => ({ cx: x(i), cy: y(p.t.toPar), v: p.t.toPar, date: p.r.date, course: p.r.courseName + nineLabel(p.r), strokes: p.t.strokes }));
   // par is a dashed line labelled "Par"; the other ticks are faint rules
   const grid = ticks.map(t => `<line class="${t === 0 ? "zero" : "grid"}" x1="${padL}" y1="${y(t)}" x2="${W - padR}" y2="${y(t)}"/>
     <text class="axis" x="${padL - 6}" y="${y(t) + 4}" text-anchor="end">${t === 0 ? "Par" : fmtPar(t)}</text>`).join("");
@@ -2324,9 +2367,10 @@ function startRound() {
     createdAt: new Date().toISOString(),
   };
   s.players.forEach((_, i) => { r.scores[i] = course.pars.map(() => null); });
+  if (course.pars.length === 18 && (s.nine === "front" || s.nine === "back")) r.nine = s.nine;
   state.rounds.push(r);
   state.activeRoundId = r.id;
-  state.holeIdx = 0;
+  state.holeIdx = roundHoles(r)[0];
   state.setup = null;
   scheduleSave("rounds", r.id, true);
   render();
@@ -2466,6 +2510,7 @@ document.addEventListener("click", (e) => {
     case "newround": state.setup = { courseId: state.courses.length === 1 ? state.courses[0].id : null, players: ["Steven"] }; render(); break;
     case "cancelsetup": state.setup = null; render(); break;
     case "pickcourse": state.setup.courseId = id; render(); break;
+    case "picknine": state.setup.nine = el.getAttribute("data-nine") || null; render(); break;
     case "rmplayer": state.setup.players.splice(+el.getAttribute("data-i"), 1); render(); break;
     case "addplayer": addPlayerFromInput(); break;
     case "startround": startRound(); break;
@@ -2476,10 +2521,15 @@ document.addEventListener("click", (e) => {
     }
     case "exitround": state.activeRoundId = null; render(); break;
     case "gohole": state.holeIdx = +el.getAttribute("data-i"); render(); break;
-    case "prevhole": state.holeIdx = Math.max(0, state.holeIdx - 1); render(); break;
+    case "prevhole":
     case "nexthole": {
+      // step within the round's own holes: a back 9 runs 10 to 18
       const r = state.rounds.find(x => x.id === state.activeRoundId);
-      if (r) state.holeIdx = Math.min(r.pars.length - 1, state.holeIdx + 1);
+      if (r) {
+        const holes = roundHoles(r), at = holes.indexOf(state.holeIdx);
+        const to = at < 0 ? 0 : act === "nexthole" ? Math.min(holes.length - 1, at + 1) : Math.max(0, at - 1);
+        state.holeIdx = holes[to];
+      }
       render(); break;
     }
     case "score":
@@ -2591,6 +2641,7 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "statsplayer": state.statsPlayer = el.getAttribute("data-p"); render(); break;
+    case "statsholes": state.statsHoles = +el.getAttribute("data-n"); render(); break;
     case "settings": openModal(settingsHTML()); break;
     // reloading takes Cloudflare's sign-in page; every waiting change is in the outbox and comes back after
     case "signin": location.reload(); break;

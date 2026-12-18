@@ -52,6 +52,16 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **Front and back 9s** (asked for by Steve, built 2026-12-18).
+  - On an 18-hole course, New round offers All 18, Front 9 or Back 9. A 9 is saved on the round
+    as `nine` (`front` or `back`). Its scorecard shows only those nine holes (a back 9 runs 10 to
+    18), its header gives the nine and its par, and it finishes after its ninth hole.
+  - A finished round on an 18 with exactly holes 1-9 or 10-18 scored also counts as that nine,
+    so rounds finished early after nine holes before this change count too.
+  - Rounds names the nine, shows only its holes, and doesn't call a complete 9 "thru 9".
+  - Stats keeps 18s and 9s apart: a switch at the top (18 holes, 9 holes) when there is more
+    than one kind, each with its own tiles, trend and course bests. Front and back bests are
+    listed apart. Rounds on 9-hole courses count with the 9s, no longer mixed with 18s.
 - **My Bag** (asked for by Steve, built 2026-12-13). A fifth tab, Bag, between Stats and Courses.
   When slice 4's Players tab replaces Stats there are still five.
   - It opens on a bag chart: speed up the side, stability (turn + fade) across, one pill per

@@ -48,6 +48,13 @@
 
   const maple = { name: "Maple Hollow", pars: nine(3), mapUrl: "", mapAssets: [aid("a"), aid("b")], createdAt: iso(40) };
   const roundOn = (extra) => Object.assign({ courseId: "c_maple", courseName: "Maple Hollow", pars: nine(3) }, extra);
+  // an 18-hole course: the front nine is par 29, the back nine par 30
+  const OAK = [3, 3, 4, 3, 3, 3, 4, 3, 3, 3, 4, 3, 3, 3, 5, 3, 3, 3];
+  const oak = { name: "Oak Bend", pars: OAK, mapUrl: "", mapAssets: [], createdAt: iso(60) };
+  const onOak = (extra) => Object.assign({ courseId: "c_oak", courseName: "Oak Bend", pars: OAK.slice() }, extra);
+  // a player's card on Oak Bend: each hole's par plus its difference, null where it wasn't played
+  const oakCard = (diffs) => OAK.map((p, h) => (diffs[h] == null ? null : p + diffs[h]));
+  const zeros = (n) => Array(n).fill(0), nulls = (n) => Array(n).fill(null);
   const disc = (brand, mold, plastic, type, speed, glide, turn, fade, inBag, note) =>
     ({ brand, mold, plastic, type, speed, glide, turn, fade, inBag, note: note || "", createdAt: iso(5) });
   function bagOf() {
@@ -123,6 +130,37 @@
           scores: { 0: blank(), 1: blank(), 2: blank(), 3: blank(), 4: blank(), 5: blank() },
           status: "active", date: iso(0), createdAt: iso(0),
         }),
+      },
+    },
+    // a 9-hole course and an 18-hole one, for picking a front or back 9 at tee-off
+    eighteen: { courses: { c_maple: maple, c_oak: oak } },
+    // a back 9 in progress: holes 10-13 scored for both players
+    backnine: {
+      courses: { c_oak: oak },
+      rounds: {
+        r_back: onOak({
+          nine: "back", players: ["Steven", "Pat"],
+          scores: { 0: oakCard(nulls(9).concat([0, 0, 1, 0])), 1: oakCard(nulls(9).concat([0, 1, 0, 0])) },
+          status: "active", date: iso(0), createdAt: iso(0),
+        }),
+      },
+    },
+    // Steven: two 18s on Oak Bend (+3, -1); a front 9 picked at tee-off (E, with Pat at +2); a back 9
+    // that was simply finished after holes 10-18 (+2); a 9-hole round on Maple Hollow (-1); and an
+    // Oak Bend round given up after 5 holes
+    ninestats: {
+      courses: { c_maple: maple, c_oak: oak },
+      rounds: {
+        r_a: onOak({ players: ["Steven"], scores: { 0: oakCard([1, 0, 0, 1, 0, 0, 0, 1, 0].concat(zeros(9))) }, status: "done", date: iso(30), createdAt: iso(30) }),
+        r_b: onOak({ players: ["Steven"], scores: { 0: oakCard([0, -1].concat(zeros(16))) }, status: "done", date: iso(20), createdAt: iso(20) }),
+        r_c: onOak({
+          nine: "front", players: ["Steven", "Pat"],
+          scores: { 0: oakCard(zeros(9).concat(nulls(9))), 1: oakCard([1, 0, 0, 1, 0, 0, 0, 0, 0].concat(nulls(9))) },
+          status: "done", date: iso(15), createdAt: iso(15),
+        }),
+        r_d: onOak({ players: ["Steven"], scores: { 0: oakCard(nulls(9).concat([1, 0, 0, 1, 0, 0, 0, 0, 0])) }, status: "done", date: iso(10), createdAt: iso(10) }),
+        r_e: roundOn({ players: ["Steven"], scores: { 0: [2, 3, 3, 3, 3, 3, 3, 3, 3] }, status: "done", date: iso(5), createdAt: iso(5) }),
+        r_f: onOak({ players: ["Steven"], scores: { 0: oakCard(zeros(5).concat(nulls(13))) }, status: "done", date: iso(2), createdAt: iso(2) }),
       },
     },
     // a made-up bag: ten discs, two on the shelf, two putters at the same spot on the chart

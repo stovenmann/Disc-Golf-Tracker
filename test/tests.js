@@ -813,6 +813,101 @@ check("Five tabs fit across a phone, and Bag opens My Bag", async () => {
   expectTrue("and to add a disc", a.$('#main [data-act="bagnew"]'));
 });
 
+/* ---------- 12. front and back 9s ---------- */
+const strip = (a) => a.$$(".holestrip button").map((b) => b.textContent);
+const statTiles = (a) => a.$$(".tile").map((t) => t.querySelector(".k").textContent + " " + t.querySelector(".v").textContent);
+// each course best as "name | score": the two sit side by side with no space between them
+const bests = (a) => a.$$(".bestlist li").map((li) => li.firstElementChild.textContent + " | " + li.querySelector(".b").textContent.replace(/\s+/g, " ").trim());
+
+check("On an 18-hole course a front or back 9 can be picked at tee-off", async () => {
+  const a = await openApp("seed=eighteen");
+  a.click('[data-act="newround"]');
+  a.click('[data-act="pickcourse"][data-id="c_maple"]');
+  expect("nothing to pick on a 9-hole course", a.$$('[data-act="picknine"]').length, 0);
+  a.click('[data-act="pickcourse"][data-id="c_oak"]');
+  expect("choices", a.$$('[data-act="picknine"]').map((b) => b.textContent.trim()), ["All 18", "Front 9", "Back 9"]);
+  expect("picked to begin with", a.$('[data-act="picknine"][aria-pressed="true"]').textContent.trim(), "All 18");
+  a.click('[data-act="picknine"][data-nine="back"]');
+  a.click('[data-act="startround"]');
+  expect("first hole", a.holeShown(), "Hole 10");
+  expect("holes in the strip", strip(a), ["10", "11", "12", "13", "14", "15", "16", "17", "18"]);
+  const over = a.$(".phead .over").textContent;
+  expectTrue("header says Back 9 and its par, got " + over, /Back 9/.test(over) && /Par 30/.test(over));
+  expectTrue("no going back before hole 10", a.$('[data-act="prevhole"]').disabled);
+  for (let i = 0; i < 8; i++) a.click('[data-act="nexthole"]');
+  expect("last hole", a.holeShown(), "Hole 18");
+  expectTrue("hole 18 finishes the round", a.$('.navrow [data-act="finish"]'));
+  const id = a.js("state.rounds[0].id");
+  await until(() => a.mock.peek("rounds", id));
+  expect("stored as a back 9", a.mock.peek("rounds", id).nine, "back");
+});
+
+check("A back 9 played through finishes as a back 9, not 'thru 9'", async () => {
+  const a = await openApp("seed=eighteen");
+  a.click('[data-act="newround"]');
+  a.click('[data-act="pickcourse"][data-id="c_oak"]');
+  a.click('[data-act="picknine"][data-nine="back"]');
+  a.click('[data-act="startround"]');
+  for (let i = 0; i < 9; i++) {
+    a.click(plus(0));                       // par on every hole
+    if (i < 8) a.click('[data-act="nexthole"]');
+  }
+  a.click('.navrow [data-act="finish"]');
+  a.click('#modal [data-act="dofinish"]');
+  const id = a.js("state.rounds[0].id");
+  await until(() => (a.mock.peek("rounds", id) || {}).status === "done");
+  const card = a.$("main .card").textContent.replace(/\s+/g, " ");
+  expectTrue("the round says Back 9, got " + card, /Back 9/.test(card));
+  expectTrue("and isn't marked thru, got " + card, !/thru/.test(card));
+  const rows = a.$$("table.sc tr");
+  expect("scorecard rows: heading, holes 10-18, total", rows.length, 11);
+  expect("first hole on the scorecard", rows[1].querySelector("td").textContent, "10");
+  expect("par on the total row", rows[10].querySelectorAll("td")[1].textContent, "30");
+});
+
+check("A back 9 reopened mid-way goes to its next unplayed hole", async () => {
+  const a = await openApp("seed=backnine");
+  expect("hole shown on open", a.holeShown(), "Hole 14");
+  expect("holes in the strip", strip(a)[0], "10");
+  a.click('[data-act="exitround"]');
+  const line = a.$("main .card").textContent.replace(/\s+/g, " ");
+  expectTrue("in progress, of nine holes, got " + line, /Back 9/.test(line) && /thru 4\/9/.test(line));
+});
+
+check("A round finished after exactly the front or back nine counts as that nine", async () => {
+  const a = await openApp("seed=ninestats");
+  a.click('[data-act="tab"][data-tab="history"]');
+  const cards = a.$$("main .card").map((c) => c.textContent.replace(/\s+/g, " "));
+  expect("rounds listed", cards.length, 6);
+  expect("back 9s", cards.filter((c) => /Back 9/.test(c)).length, 1);
+  expect("front 9s", cards.filter((c) => /Front 9/.test(c)).length, 1);
+  const thru = cards.filter((c) => /thru/.test(c));
+  expect("only the round given up after 5 holes says thru", thru.length, 1);
+  expectTrue("it says thru 5, got " + thru[0], /thru 5/.test(thru[0]));
+});
+
+check("Stats keep 18-hole and 9-hole rounds apart", async () => {
+  const a = await openApp("seed=ninestats");
+  a.click('[data-act="tab"][data-tab="stats"]');
+  expect("switch", a.$$('[data-act="statsholes"]').map((b) => b.textContent.trim()), ["18 holes", "9 holes"]);
+  expect("18 holes to begin with", a.$('[data-act="statsholes"][aria-pressed="true"]').textContent.trim(), "18 holes");
+  expect("18-hole tiles", statTiles(a), ["Rounds 2", "Best vs par −1", "Avg vs par +1.0"]);
+  expect("18-hole course bests", bests(a).length, 1);
+  expectTrue("Oak Bend's best 18, got " + bests(a)[0], /^Oak Bend \| 58 \(−1\)/.test(bests(a)[0]));
+  expectTrue("the round given up is left out and said so", /1 round finished early isn't counted/.test(a.$("main").textContent));
+  a.click('[data-act="statsholes"][data-n="9"]');
+  expect("9-hole tiles", statTiles(a), ["Rounds 3", "Best vs par −1", "Avg vs par +0.3"]);
+  const b = bests(a);
+  expect("9-hole course bests", b.length, 3);
+  expectTrue("Maple Hollow, got " + b[0], /^Maple Hollow \| 26 \(−1\)/.test(b[0]));
+  expectTrue("Oak Bend's back 9, got " + b[1], /^Oak Bend · Back 9 \| 32 \(\+2\)/.test(b[1]));
+  expectTrue("Oak Bend's front 9, got " + b[2], /^Oak Bend · Front 9 \| 29 \(E\)/.test(b[2]));
+  expect("trend points", a.$$("#chartwrap .pt").length, 3);
+  a.click('[data-act="statsplayer"][data-p="Pat"]');
+  expect("Pat has only 9s", a.$$('[data-act="statsholes"]').map((x) => x.textContent.trim()), ["9 holes"]);
+  expect("Pat's tiles", statTiles(a), ["Rounds 1", "Best vs par +2", "Avg vs par +2.0"]);
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");
