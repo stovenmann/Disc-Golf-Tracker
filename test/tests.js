@@ -908,6 +908,108 @@ check("Stats keep 18-hole and 9-hole rounds apart", async () => {
   expect("Pat's tiles", statTiles(a), ["Rounds 1", "Best vs par +2", "Avg vs par +2.0"]);
 });
 
+/* ---------- 13. discs per throw, on Steven's row only ---------- */
+// the discs logged on the hole shown, as "Hex → Truth"; the names sit side by side on screen
+const seq = (a) => a.$$("#tseq span:not(.ar):not(.thint)").map((s) => s.textContent).join(" → ");
+const myScore = (a) => a.$("#sv-1").firstChild.textContent;
+
+check("Only Steven's row offers his discs, and only when he has some", async () => {
+  let a = await openApp("seed=throws");
+  expect("hole shown", a.holeShown(), "Hole 3");
+  expect("one disc strip", a.$$("#throws").length, 1);
+  const rows = a.$$(".scard .prow");
+  expect("it sits under Steven's row", rows[1].nextElementSibling && rows[1].nextElementSibling.id, "throws");
+  expect("discs offered: the bag, not the shelf", a.$$('#throws [data-act="throw"]').length, 8);
+  expectTrue("a hint before the first throw", /Tap the disc after each throw/.test(a.$("#tseq").textContent));
+});
+
+check("No disc strip when Steven has no discs in My Bag", async () => {
+  const a = await openApp("seed=four");                // Steven playing, but no discs
+  expect("no strip without discs", a.$$("#throws").length, 0);
+});
+
+check("No disc strip in a round Steven isn't playing", async () => {
+  const a = await openApp("seed=throws");
+  a.click('[data-act="exitround"]');
+  a.click('[data-act="newround"]');
+  a.click('[data-act="rmplayer"][data-i="0"]');
+  typeInto(a, "#playerInput", "Pat");
+  a.click('[data-act="addplayer"]');
+  a.click('[data-act="pickcourse"]');
+  a.click('[data-act="startround"]');
+  expect("a round without Steven", a.$$(".scard .prow").length, 1);
+  expect("no strip for anyone else", a.$$("#throws").length, 0);
+});
+
+check("Tapping a disc logs the throw and adds a stroke to Steven's score", async () => {
+  const a = await openApp("seed=throws");
+  ["d_hex", "d_truth", "d_aviar", "d_aviar"].forEach((id) => a.click('#throws [data-act="throw"][data-id="' + id + '"]'));
+  expect("logged", seq(a), "Hex → Truth → Aviar → Aviar");
+  expect("Steven's score", myScore(a), "4");
+  expect("Pat's score untouched", a.$("#sv-0").firstChild.textContent, "·");
+  await until(() => ((a.mock.peek("rounds", "r_throws").throws || {})[2] || []).length === 4);
+  const r = a.mock.peek("rounds", "r_throws");
+  expect("stored discs", r.throws[2], [{ id: "d_hex", mold: "Hex" }, { id: "d_truth", mold: "Truth" }, { id: "d_aviar", mold: "Aviar" }, { id: "d_aviar", mold: "Aviar" }]);
+  expect("stored score", r.scores[1][2], 4);
+  expect("nothing logged for the others", [r.scores[0][2], r.scores[2][2]], [null, null]);
+});
+
+check("Penalty strokes, Undo and minus keep Steven's discs and score in step", async () => {
+  const a = await openApp("seed=throws");
+  a.click('#throws [data-act="throw"][data-id="d_hex"]');
+  a.click('#throws [data-act="throw"][data-id="d_truth"]');
+  a.click(plus(1));                                    // a penalty: a stroke with no disc
+  expect("after a penalty", [seq(a), myScore(a)], ["Hex → Truth", "3"]);
+  a.click('#throws [data-act="throwundo"]');           // takes back the last disc and a stroke
+  expect("after Undo", [seq(a), myScore(a)], ["Hex", "2"]);
+  a.click('[data-act="score"][data-p="1"][data-d="-1"]');
+  expect("minus down to the discs logged keeps them", [seq(a), myScore(a)], ["Hex", "1"]);
+  a.click('#throws [data-act="throw"][data-id="d_aviar"]');
+  a.click('[data-act="score"][data-p="1"][data-d="-1"]');
+  expect("minus below the discs logged drops the last", [seq(a), myScore(a)], ["Hex", "1"]);
+  await until(() => ((a.mock.peek("rounds", "r_throws").throws || {})[2] || []).length === 1 && a.mock.peek("rounds", "r_throws").scores[1][2] === 1);
+  const r = a.mock.peek("rounds", "r_throws");
+  expect("stored", [r.throws[2], r.scores[1][2]], [[{ id: "d_hex", mold: "Hex" }], 1]);
+});
+
+check("The disc chips put recent discs first and stay put while you tap", async () => {
+  const a = await openApp("seed=throws");
+  const names = () => a.$$('#throws [data-act="throw"]').map((b) => b.textContent.trim());
+  expect("recent first (last hole's, then the one before), then the bag fastest first",
+    names(), ["Judge", "Volt", "Aviar", "Heat", "Hex", "Truth", "Roc3", "Zone"]);
+  expect("recent ones marked", a.$$("#throws .tchip.recent").map((b) => b.textContent.trim()), ["Judge", "Volt", "Aviar"]);
+  const before = a.$$('#throws [data-act="throw"]');
+  a.click('#throws [data-act="throw"][data-id="d_heat"]');
+  a.click('#throws [data-act="throw"][data-id="d_roc"]');
+  const after = a.$$('#throws [data-act="throw"]');
+  expect("same order after tapping", names(), ["Judge", "Volt", "Aviar", "Heat", "Hex", "Truth", "Roc3", "Zone"]);
+  expectTrue("the chips under the finger weren't replaced", before.every((b, i) => b === after[i]));
+  a.click('[data-act="nexthole"]');
+  a.click('[data-act="prevhole"]');                    // back on hole 3: its own discs don't reorder it
+  expect("same order on coming back", names(), ["Judge", "Volt", "Aviar", "Heat", "Hex", "Truth", "Roc3", "Zone"]);
+});
+
+check("A finger tap on a disc logs it once", async () => {
+  const a = await openApp("seed=throws");
+  const el = a.$('#throws [data-act="throw"][data-id="d_zone"]');
+  const r = el.getBoundingClientRect(), at = { bubbles: true, pointerId: 9, clientX: r.left + 10, clientY: r.top + 10 };
+  el.dispatchEvent(new a.win.PointerEvent("pointerdown", at));
+  el.dispatchEvent(new a.win.PointerEvent("pointerup", at));
+  expect("logged by the touch itself (some phones never send the click)", seq(a), "Zone");
+  el.click();                                          // the click other phones send after the touch
+  expect("logged once", seq(a), "Zone");
+  expect("one stroke", myScore(a), "1");
+});
+
+check("Going back to a hole shows the discs logged on it", async () => {
+  const a = await openApp("seed=throws");
+  a.click('[data-act="gohole"][data-i="1"]');
+  expect("hole 2's discs", seq(a), "Volt → Judge");
+  a.click('[data-act="gohole"][data-i="0"]');
+  expect("hole 1's discs", seq(a), "Heat → Truth → Aviar");
+  expect("hole 1's score", myScore(a), "3");
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");

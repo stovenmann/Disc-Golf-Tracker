@@ -452,6 +452,34 @@ input::placeholder { color: var(--muted); }
 .stile.lead .sp, .stile.lead .stp, .stile.lead .sst { color: var(--accent-ink); }
 .stile.lead .sst { opacity: 0.8; }
 
+/* ---- Steven's discs, throw by throw: a strip under his row on the scorecard ---- */
+.throws { padding: 0 0 12px; margin-top: -2px; }
+.tseq { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 26px; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+.tseq .ar { color: var(--muted); font-weight: 400; }
+.tseq .thint { font-size: 12px; font-weight: 400; color: var(--muted); }
+.tundo { margin-left: auto; padding: 4px 0 4px 12px; border: 0; background: none; color: var(--accent); font-family: var(--font-body); font-size: 13px; font-weight: 600; }
+.tchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px 2px; }
+.tchips::-webkit-scrollbar { display: none; }
+.tchip {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tchip.recent { background: var(--soft); border-color: var(--accent); }
+.tchip:active { background: var(--soft); }
+
 /* ---- my bag: the bag chart, the list by slot, a disc's card, its form ---- */
 .chart { padding: 12px 14px 10px; }
 .chead { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 6px; }
@@ -1011,6 +1039,73 @@ function standingsHTML(r) {
   };
   return `<section class="standings" id="standings" role="list" aria-label="Standings">${standings(r).map(x =>
     `<div class="stile${x.lead ? " lead" : ""}" role="listitem"><span class="who">${x.place ? `<span class="sp">${x.place}</span>` : ""}<span class="snm">${esc(x.name)}</span></span>${toPar(x.toPar)}<span class="sst">thru ${x.played}</span></div>`).join("")}</section>`;
+}
+/* ---------- Steven's discs, throw by throw ----------
+   Only on Steven's row, and only once My Bag has discs in it: nothing changes for anyone else. A
+   tap on a disc logs that throw and adds a stroke to his score; + adds a stroke with no disc (a
+   penalty); Undo takes back the last disc and a stroke; minus below the discs logged drops the
+   last ones. Saved on the round as throws: {hole: [{id, mold}, ...]}, his only. */
+const ME = "steven"; // until the roster (redesign slice 2) says who "me" is, it's the player named Steven
+const meIndex = (r) => r.players.findIndex(p => String(p).trim().toLowerCase() === ME);
+// a disc's name on a chip: its mold, with the plastic when another disc in the bag shares the mold
+function discLabel(d) {
+  return d.mold + (d.plastic && state.discs.some(x => x !== d && x.inBag && x.mold === d.mold) ? " " + d.plastic : "");
+}
+function throwName(t) {
+  const d = state.discs.find(x => x.id === t.id);
+  return d ? discLabel(d) : t.mold; // a disc deleted since still shows by the name it had
+}
+function throwSeqHTML(r, h) {
+  const list = (r.throws && r.throws[h]) || [];
+  if (!list.length) return `<span class="thint">Tap the disc after each throw: it adds a stroke.</span>`;
+  return list.map((t, i) => (i ? '<span class="ar" aria-hidden="true">→</span>' : "") + `<span>${esc(throwName(t))}</span>`).join("") +
+    `<button class="tundo" data-act="throwundo" aria-label="Undo the last disc">Undo</button>`;
+}
+/* The chips: discs thrown on the nearest other holes first (up to three, marked), then the bag,
+   fastest first. The order is set when the hole is shown and doesn't change while it's played,
+   so a chip never moves under a finger. */
+function throwsHTML(r, h) {
+  const bag = state.discs.filter(d => d.inBag);
+  if (!bag.length) return "";
+  const recent = [];
+  roundHoles(r).filter(x => x !== h).sort((a, b) => Math.abs(a - h) - Math.abs(b - h) || a - b).forEach(x => {
+    ((r.throws || {})[x] || []).slice().reverse().forEach(t => {
+      if (recent.length < 3 && recent.indexOf(t.id) < 0 && bag.some(d => d.id === t.id)) recent.push(t.id);
+    });
+  });
+  const order = recent.map(id => bag.find(d => d.id === id)).concat(bag.filter(d => recent.indexOf(d.id) < 0).sort(bySpeed));
+  return `<div class="throws" id="throws">
+      <div class="tseq" id="tseq" aria-live="polite">${throwSeqHTML(r, h)}</div>
+      <div class="tchips" role="group" aria-label="Disc for your next throw">${order.map(d =>
+        `<button class="tchip${recent.indexOf(d.id) >= 0 ? " recent" : ""}" data-act="throw" data-id="${esc(d.id)}">${esc(discLabel(d))}</button>`).join("")}</div>
+    </div>`;
+}
+function logThrow(id) {
+  const r = state.rounds.find(x => x.id === state.activeRoundId);
+  const d = state.discs.find(x => x.id === id);
+  if (!r || !d) return;
+  const pi = meIndex(r), h = state.holeIdx;
+  if (pi < 0) return;
+  if (!r.scores) r.scores = {};
+  if (!r.scores[pi]) r.scores[pi] = r.pars.map(() => null);
+  const cur = r.scores[pi][h];
+  if (cur >= 15) return; // the score's ceiling
+  if (!r.throws) r.throws = {};
+  r.throws[h] = (r.throws[h] || []).concat([{ id: d.id, mold: d.mold }]);
+  r.scores[pi][h] = (cur || 0) + 1;
+  scheduleSave("rounds", r.id);
+  updateScoreUI(r);
+}
+function undoThrow() {
+  const r = state.rounds.find(x => x.id === state.activeRoundId);
+  if (!r) return;
+  const pi = meIndex(r), h = state.holeIdx, list = r.throws && r.throws[h];
+  if (pi < 0 || !list || !list.length) return;
+  const cur = (r.scores[pi] || [])[h];
+  if (list.length > 1) r.throws[h] = list.slice(0, -1); else delete r.throws[h];
+  r.scores[pi][h] = cur > 1 ? cur - 1 : null;
+  scheduleSave("rounds", r.id);
+  updateScoreUI(r);
 }
 /* a player's running line on the scorecard, e.g. "18 strokes · E thru 6"; it wraps only at the dot */
 function thruHTML(t) {
@@ -1607,6 +1702,7 @@ function viewScorecard(r) {
     const cls = i === h ? "cur" : holeDone(i) ? "done" : "";
     return `<button data-act="gohole" data-i="${i}" class="${cls}" aria-label="Hole ${i + 1}${holeDone(i) ? ", scored" : ""}"${i === h ? ' aria-current="step"' : ""}>${i + 1}</button>`;
   }).join("");
+  const me = meIndex(r);
   const rows = r.players.map((p, pi) => {
     const sc = (r.scores[pi] || [])[h];
     return `<div class="prow">
@@ -1614,7 +1710,7 @@ function viewScorecard(r) {
       <button class="stepbtn" data-act="score" data-p="${pi}" data-d="-1" aria-label="Minus one for ${esc(p)}">−</button>
       <div class="scoreval" id="sv-${pi}">${scoreHTML(sc, par)}</div>
       <button class="stepbtn" data-act="score" data-p="${pi}" data-d="1" aria-label="Plus one for ${esc(p)}">+</button>
-    </div>`;
+    </div>${pi === me ? throwsHTML(r, h) : ""}`;
   }).join("");
   return pageHead(`${esc(fmtDate(r.date))}${nineLabel(r)} · Par ${roundPar(r)}`, esc(r.courseName),
     mapButton(r.courseName, state.courses.find(c => c.id === r.courseId), true) +
@@ -2387,6 +2483,9 @@ function bumpScore(pi, delta) {
   else next = Math.max(1, Math.min(15, cur + delta));
   if (next === cur) return;
   r.scores[pi][h] = next;
+  // Steven's discs follow his score down: more discs logged than strokes drops the last ones
+  const logged = r.throws && r.throws[h];
+  if (pi === meIndex(r) && logged && logged.length > next) r.throws[h] = logged.slice(0, next);
   scheduleSave("rounds", r.id);
   updateScoreUI(r);
 }
@@ -2401,6 +2500,9 @@ function updateScoreUI(r) {
     sv.innerHTML = scoreHTML((r.scores[pi] || [])[h], par);
     th.innerHTML = thruHTML(totals(r, pi));
   });
+  // Steven's logged discs: only the line of names changes, never the chips under his finger
+  const ts = $("#tseq");
+  if (ts) ts.innerHTML = throwSeqHTML(r, h);
   // the leaderboard re-ranks at once; a row swiped sideways stays where it was
   const st = $("#standings");
   if (st) { const keep = st.scrollLeft; st.outerHTML = standingsHTML(r); $("#standings").scrollLeft = keep; } else ok = false;
@@ -2479,8 +2581,9 @@ function setModalHoles(n) {
    never reach a delegated handler, so taps on + / − went nowhere. A tap only
    counts if it starts and ends on the same button without turning into a scroll. */
 let scoreTapStart = null, lastScoreTapAt = 0;
+const TAP_TARGETS = '[data-act="score"], [data-act="throw"]';
 document.addEventListener("pointerdown", (e) => {
-  const el = e.target && e.target.closest ? e.target.closest('[data-act="score"]') : null;
+  const el = e.target && e.target.closest ? e.target.closest(TAP_TARGETS) : null;
   scoreTapStart = el ? { el, x: e.clientX, y: e.clientY } : null;
 }, true);
 document.addEventListener("pointercancel", () => { scoreTapStart = null; }, true);
@@ -2488,10 +2591,11 @@ document.addEventListener("pointerup", (e) => {
   const start = scoreTapStart;
   scoreTapStart = null;
   if (!start) return;
-  const el = e.target && e.target.closest ? e.target.closest('[data-act="score"]') : null;
+  const el = e.target && e.target.closest ? e.target.closest(TAP_TARGETS) : null;
   if (el && el === start.el && Math.abs(e.clientX - start.x) < 14 && Math.abs(e.clientY - start.y) < 14) {
     lastScoreTapAt = Date.now();
-    bumpScore(+el.getAttribute("data-p"), +el.getAttribute("data-d"));
+    if (el.getAttribute("data-act") === "throw") logThrow(el.getAttribute("data-id"));
+    else bumpScore(+el.getAttribute("data-p"), +el.getAttribute("data-d"));
   }
 }, true);
 window.addEventListener("error", (e) => {
@@ -2536,6 +2640,10 @@ document.addEventListener("click", (e) => {
       // pointer events normally handle score taps; this is the fallback for browsers without them
       if (Date.now() - lastScoreTapAt > 600) bumpScore(+el.getAttribute("data-p"), +el.getAttribute("data-d"));
       break;
+    case "throw": // the same fallback for Steven's disc chips
+      if (Date.now() - lastScoreTapAt > 600) logThrow(id);
+      break;
+    case "throwundo": undoThrow(); break;
     case "finish": {
       const r = state.rounds.find(x => x.id === state.activeRoundId);
       if (!r) break;

@@ -52,6 +52,22 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **Discs per throw** (asked for by Steve, built 2026-12-18). Optional, and only on Steven's row:
+    nothing changes for anyone else.
+  - Under his row on the scorecard, a strip of the discs in his bag. He taps the disc after each
+    throw: that logs it and adds a stroke to his score. The line above shows the hole's discs in
+    order ("River → Buzzz → Pure") with Undo.
+  - + still adds a stroke with no disc (a penalty). Undo takes back the last disc and a stroke.
+    Taking his score below the discs logged drops the last ones.
+  - The chips start with up to three discs thrown on the nearest other holes (marked), then the
+    bag, fastest first. The order is set when the hole is shown and never changes while it's
+    played, so a chip doesn't move under a finger.
+  - Shown only when a player is named Steven and My Bag has discs in it. Until the roster (slice
+    2) says who "me" is, Steven is found by name.
+  - Steve chose this (B, tap as you throw) over filling in discs after the hole (A), from
+    mock-ups made with his own bag.
+  - Data: rounds add `throws: {<hole index>: [{id, mold}, ...]}`, Steven's only. The mold is
+    kept so a disc deleted later still shows by name.
 - **Front and back 9s** (asked for by Steve, built 2026-12-18).
   - On an 18-hole course, New round offers All 18, Front 9 or Back 9. A 9 is saved on the round
     as `nine` (`front` or `back`). Its scorecard shows only those nine holes (a back 9 runs 10 to

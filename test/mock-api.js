@@ -163,6 +163,22 @@
         r_f: onOak({ players: ["Steven"], scores: { 0: oakCard(zeros(5).concat(nulls(13))) }, status: "done", date: iso(2), createdAt: iso(2) }),
       },
     },
+    // Steven second of three, with the made-up bag: holes 1-2 scored, his discs logged on both
+    throws: {
+      courses: { c_maple: maple },
+      discs: bagOf(),
+      rounds: {
+        r_throws: roundOn({
+          players: ["Pat", "Steven", "Robin"],
+          scores: { 0: [3, 3].concat(nulls(7)), 1: [3, 2].concat(nulls(7)), 2: [4, 3].concat(nulls(7)) },
+          throws: {
+            0: [{ id: "d_heat", mold: "Heat" }, { id: "d_truth", mold: "Truth" }, { id: "d_aviar", mold: "Aviar" }],
+            1: [{ id: "d_volt", mold: "Volt" }, { id: "d_judge", mold: "Judge" }],
+          },
+          status: "active", date: iso(0), createdAt: iso(0),
+        }),
+      },
+    },
     // a made-up bag: ten discs, two on the shelf, two putters at the same spot on the chart
     bag: { discs: bagOf() },
     // one full round at +5 and one round finished early after 3 holes at -2

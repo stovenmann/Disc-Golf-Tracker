@@ -3,7 +3,7 @@
 Agreed with Steve on 2026-11-07, and the plan approved the same day.
 
 **Where it stands.** The scorecard runs on Cloudflare, behind Steve's sign-in, and all 40 checks
-passed at the move (63 since the standings, My Bag and 9-hole games were added). Steps 1 to 4 are done.
+passed at the move (71 since the standings, My Bag, 9-hole games and discs per throw were added). Steps 1 to 4 are done.
 Step 5 isn't needed: Steve chose to start fresh. What's left is Steve's own round on the new
 address.
 - **Step 1:** the Worker (`worker/index.js`), its settings (`wrangler.jsonc`) and 12 checks.
