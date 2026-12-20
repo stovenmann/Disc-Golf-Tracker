@@ -608,6 +608,13 @@ table.sc tr.tot td.hl { font-family: var(--font-body); font-weight: 600; font-si
 .mark.under { background: var(--under); color: var(--under-ink); border-radius: 50%; }
 .mark.over { border: 1.5px solid var(--over); border-radius: 6px; color: var(--over); }
 .mark.blank { color: var(--muted); }
+/* Steven's discs in a past round: a line under each hole he logged them on, and the round's tally */
+table.sc tr.hasd td { border-bottom: none; padding-bottom: 0; }
+table.sc tr.drow td { padding: 0 8px 7px; }
+table.sc td.dl { text-align: left; white-space: normal; font-size: 12.5px; line-height: 1.4; color: var(--ink2); }
+table.sc td.dl svg, .dsum svg { vertical-align: -3px; margin-right: 5px; color: var(--muted); }
+table.sc td.dl .dmore { color: var(--muted); }
+.dsum { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink2); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; font-size: 12px; color: var(--ink2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 12px; height: 12px; }
@@ -2165,9 +2172,25 @@ function viewHistory() {
   }).join("");
   return html;
 }
+/* Steven's discs on one hole of a past round, in order, with any strokes he took without logging
+   a disc (a penalty, or a throw scored with +); "" when he logged none there */
+function pastDiscsHTML(r, h) {
+  const me = meIndex(r), list = (r.throws || {})[h] || [];
+  if (me < 0 || !list.length) return "";
+  const score = ((r.scores || {})[me] || [])[h], extra = typeof score === "number" ? score - list.length : 0;
+  return `<tr class="drow"><td></td><td class="dl" colspan="${1 + r.players.length}">${icon("disc", 15)}${list.map(t => esc(throwName(t))).join(" → ")}${extra > 0 ? ` <span class="dmore">· +${extra} without a disc</span>` : ""}</td></tr>`;
+}
+/* every disc Steven logged in the round, most thrown first */
+function pastDiscSumHTML(r) {
+  if (meIndex(r) < 0 || !r.throws) return "";
+  const n = {};
+  roundHoles(r).forEach(h => ((r.throws[h]) || []).forEach(t => { const k = throwName(t); n[k] = (n[k] || 0) + 1; }));
+  const ks = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b));
+  return ks.length ? `<p class="dsum">${icon("disc", 15)}Your discs: ${ks.map(k => `${esc(k)} ×${n[k]}`).join(", ")}</p>` : "";
+}
 function historyTable(r) {
   const head = `<tr><th>Hole</th><th>Par</th>${r.players.map(p => `<th class="pl">${esc(p)}</th>`).join("")}</tr>`;
-  const body = roundHoles(r).map(h => ({ h, par: r.pars[h] })).map(({ h, par }) => `<tr>
+  const body = roundHoles(r).map(h => ({ h, par: r.pars[h], discs: pastDiscsHTML(r, h) })).map(({ h, par, discs }) => `<tr${discs ? ' class="hasd"' : ""}>
     <td class="hl">${h + 1}</td><td class="hl">${par}</td>
     ${r.players.map((_, pi) => {
       const s = (r.scores[pi] || [])[h];
@@ -2175,12 +2198,12 @@ function historyTable(r) {
       const cls = s - par < 0 ? "under" : s - par > 0 ? "over" : "";
       return `<td><span class="mark ${cls}">${s}</span></td>`;
     }).join("")}
-  </tr>`).join("");
+  </tr>${discs}`).join("");
   const tot = `<tr class="tot"><td class="hl">Total</td><td class="hl">${roundPar(r)}</td>${r.players.map((_, pi) => {
     const t = totals(r, pi);
     return `<td>${t.strokes} <span class="tiny">(${fmtPar(t.toPar)})</span></td>`;
   }).join("")}</tr>`;
-  return `<div class="tablewrap"><table class="sc">${head}${body}${tot}</table></div>
+  return `<div class="tablewrap"><table class="sc">${head}${body}${tot}</table></div>${pastDiscSumHTML(r)}
   <p class="legend"><span><i class="key under" aria-hidden="true"></i>Under par</span><span><i class="key over" aria-hidden="true"></i>Over par</span></p>`;
 }
 

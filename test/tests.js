@@ -1073,6 +1073,39 @@ check("A throw logged now shows on the disc's card at once", async () => {
   expect("Roc3", discRows(a)[0], "thrown: Thrown 1 time in 1 round");
 });
 
+/* ---------- 15. a past round's discs ---------- */
+const openPast = (a, id) => { a.click('[data-act="tab"][data-tab="history"]'); a.click('[data-act="togglern"][data-id="' + id + '"]'); };
+// each disc line under a hole, as "<hole>: <discs>"
+const pastDiscs = (a) => a.$$("table.sc tr.drow").map((tr) => tr.previousElementSibling.querySelector("td").textContent + ": " + tr.textContent.replace(/\s+/g, " ").trim());
+const pastSum = (a) => (a.$(".dsum") ? a.$(".dsum").textContent.replace(/\s+/g, " ").trim() : null);
+
+check("A past round shows Steven's discs under each hole, and strokes he didn't log", async () => {
+  const a = await openApp("seed=history");
+  openPast(a, "r_h1");
+  expect("holes with discs", pastDiscs(a), ["1: Heat → Truth → Aviar", "2: Volt → Judge", "4: Hex → Judge · +2 without a disc"]);
+  expect("the round's discs", pastSum(a), "Your discs: Judge ×2, Aviar ×1, Heat ×1, Hex ×1, Truth ×1, Volt ×1");
+});
+
+check("With partners, the disc line is Steven's and spans the row; rounds without discs show none", async () => {
+  const a = await openApp("seed=history");
+  openPast(a, "r_h3");
+  expect("Steven's discs, under hole 1", pastDiscs(a), ["1: Volt → Judge"]);
+  expect("the line spans par and both players", a.$("table.sc tr.drow").lastElementChild.colSpan, 3);
+  a.click('[data-act="togglern"][data-id="r_h3"]');
+  a.click('[data-act="togglern"][data-id="r_oak"]');
+  expect("a round he logged no discs in", [pastDiscs(a).length, pastSum(a)], [0, null]);
+  a.click('[data-act="togglern"][data-id="r_oak"]');
+  a.click('[data-act="togglern"][data-id="r_pat"]');
+  expect("a round he didn't play", [pastDiscs(a).length, pastSum(a)], [0, null]);
+});
+
+check("A disc deleted from My Bag still shows by its name in past rounds", async () => {
+  const a = await openApp("seed=history");
+  openPast(a, "r_h2");
+  expect("hole 6", pastDiscs(a).pop(), "6: Teebird");
+  expectTrue("and in the round's discs, got " + pastSum(a), /Teebird ×1/.test(pastSum(a)));
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");

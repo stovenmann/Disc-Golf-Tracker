@@ -195,9 +195,14 @@
           },
           status: "done", date: iso(20), createdAt: iso(20),
         }),
+        // hole 6: an ace with a disc deleted from the bag since, kept by the name it had
         r_h2: roundOn({
-          players: ["Steven"], scores: { 0: [4, 3].concat(nulls(7)) },
-          throws: { 0: [{ id: "d_heat", mold: "Heat" }, { id: "d_hex", mold: "Hex" }, { id: "d_aviar", mold: "Aviar" }, { id: "d_aviar", mold: "Aviar" }], 1: [{ id: "d_volt", mold: "Volt" }, { id: "d_truth", mold: "Truth" }, { id: "d_judge", mold: "Judge" }] },
+          players: ["Steven"], scores: { 0: [4, 3, null, null, null, 1].concat(nulls(3)) },
+          throws: {
+            0: [{ id: "d_heat", mold: "Heat" }, { id: "d_hex", mold: "Hex" }, { id: "d_aviar", mold: "Aviar" }, { id: "d_aviar", mold: "Aviar" }],
+            1: [{ id: "d_volt", mold: "Volt" }, { id: "d_truth", mold: "Truth" }, { id: "d_judge", mold: "Judge" }],
+            5: [{ id: "d_gone", mold: "Teebird" }],
+          },
           status: "done", date: iso(10), createdAt: iso(10),
         }),
         r_h3: roundOn({

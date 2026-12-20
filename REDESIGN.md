@@ -52,6 +52,12 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **Discs in past rounds** (asked for by Steve, built 2026-12-20). Opening a finished round in
+  Rounds shows, under each hole where Steven logged discs, a line spanning the row: the discs in
+  order ("Heat → Truth → Aviar"), plus "· +2 without a disc" when he took strokes he didn't log.
+  Below the table, the round's tally: "Your discs: Judge ×2, Aviar ×1, ...", most thrown first. A
+  disc deleted from My Bag since still shows by the name it had. Nothing shows in rounds where he
+  logged no discs.
 - **Hole memory and disc results** (from the backlog Claude suggested; Steve picked these two,
   built 2026-12-20).
   - Under each hole's heading on the scorecard, one quiet line from Steven's finished rounds on
