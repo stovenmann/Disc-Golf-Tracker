@@ -480,6 +480,14 @@ input::placeholder { color: var(--muted); }
 .tchip.recent { background: var(--soft); border-color: var(--accent); }
 .tchip:active { background: var(--soft); }
 
+/* ---- Steven's history: a line under the hole's heading, and a disc's record on its card ---- */
+.holememo { margin: -4px 0 12px; text-align: center; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.holememo b { color: var(--ink2); font-weight: 600; }
+.dstats { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--soft); }
+.dstats .glabel { margin: 0 0 6px; }
+.dstats p { margin: 4px 0; font-size: 13.5px; line-height: 1.45; color: var(--ink2); }
+.dstats b { color: var(--ink); font-weight: 600; }
+
 /* ---- my bag: the bag chart, the list by slot, a disc's card, its form ---- */
 .chart { padding: 12px 14px 10px; }
 .chead { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 6px; }
@@ -1718,7 +1726,7 @@ function viewScorecard(r) {
   <div class="standpin">${standingsHTML(r)}</div>
   <div class="card navcard"><div class="holestrip" role="group" aria-label="Holes">${strip}</div></div>
   <div class="card scard">
-    <div class="holehead"><span class="hnum">Hole ${h + 1}</span><span class="hpar">Par ${par}</span></div>
+    <div class="holehead"><span class="hnum">Hole ${h + 1}</span><span class="hpar">Par ${par}</span></div>${holeMemoHTML(r, h)}
     ${rows}
   </div>
   <div class="navrow">
@@ -1888,6 +1896,65 @@ function viewBag() {
   }
   return html + bagChartHTML(discs) + bagListHTML(discs) + `<button class="btn block quiet bagmore" data-act="bagpaste">Paste a list of discs</button>`;
 }
+/* ---------- what Steven's own history says, about a hole and about a disc ---------- */
+// an average against par to a tenth: "+0.3", "−0.7", or "E" when it rounds to level
+const fmtAvg = (v) => (Math.abs(v) < 0.05 ? "E" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+/* Under the hole's heading: Steven's finished rounds on this course (not the one being played),
+   with his average and best on the hole, and the disc he last teed off with there. Nothing when
+   he isn't playing or has no history on the hole. */
+function holeMemoHTML(r, h) {
+  if (meIndex(r) < 0) return "";
+  const past = state.rounds
+    .filter(x => x.id !== r.id && x.status === "done" && x.courseId === r.courseId)
+    .map(x => ({ x, pi: meIndex(x) }))
+    .filter(o => o.pi >= 0 && typeof (((o.x.scores || {})[o.pi] || [])[h]) === "number")
+    .sort((a, b) => (b.x.date || "").localeCompare(a.x.date || ""));
+  if (!past.length) return "";
+  const scores = past.map(o => o.x.scores[o.pi][h]);
+  const tee = past.map(o => ((o.x.throws || {})[h] || [])[0]).find(Boolean);
+  return `<div class="holememo" id="holememo">You here · avg <b>${(sum(scores) / scores.length).toFixed(1)}</b> · best <b>${Math.min.apply(null, scores)}</b> · ${plural(scores.length, "round")}${tee ? ` · last tee <b>${esc(throwName(tee))}</b>` : ""}</div>`;
+}
+/* How Steven has thrown a disc, from the discs he's logged in any round: how often and in how
+   many rounds; off the tee, with his score against par on those holes; holed out with it (the
+   last disc on a hole whose score equals the discs logged, so no strokes went unlogged); and the
+   holes he tees off with it most. */
+function discStats(d) {
+  let thrown = 0, holed = 0;
+  const rounds = {}, tee = [], spots = {};
+  state.rounds.forEach(r => {
+    const pi = meIndex(r);
+    if (pi < 0 || !r.throws) return;
+    Object.keys(r.throws).forEach(k => {
+      const h = +k, list = r.throws[k] || [];
+      const n = list.filter(t => t.id === d.id).length;
+      if (!n) return;
+      thrown += n;
+      rounds[r.id] = true;
+      const score = ((r.scores || {})[pi] || [])[h];
+      if (list[0].id === d.id) {
+        if (typeof score === "number") tee.push(score - r.pars[h]);
+        const spot = r.courseName + " #" + (h + 1);
+        spots[spot] = (spots[spot] || 0) + 1;
+      }
+      if (list[list.length - 1].id === d.id && score === list.length) holed++;
+    });
+  });
+  return { thrown, rounds: Object.keys(rounds).length, tee, holed, spots };
+}
+function discStatsHTML(d) {
+  const s = discStats(d);
+  if (!s.thrown) {
+    return `<div class="dstats" id="dstats"><p data-k="none">Not thrown yet. Tap it under your name on the scorecard and it counts here.</p></div>`;
+  }
+  const rows = [`<p data-k="thrown">Thrown <b>${plural(s.thrown, "time")}</b> in ${plural(s.rounds, "round")}</p>`];
+  if (s.tee.length) rows.push(`<p data-k="tee">Off the tee on ${plural(s.tee.length, "hole")}, averaging <b>${fmtAvg(sum(s.tee) / s.tee.length)}</b> vs par</p>`);
+  if (s.holed) rows.push(`<p data-k="holed">Holed out with it ${plural(s.holed, "time")}</p>`);
+  const top = Object.keys(s.spots).map(k => [k, s.spots[k]])
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], undefined, { numeric: true })).slice(0, 3);
+  if (top.length) rows.push(`<p data-k="spots">Most off the tee: ${top.map(([k, n]) => `${esc(k)} ×${n}`).join(", ")}</p>`);
+  return `<div class="dstats" id="dstats"><span class="glabel">Your throws</span>${rows.join("")}</div>`;
+}
 /* a disc's card: its flight, its numbers, and a note that saves as it's typed */
 function discSheetHTML(d) {
   const slot = (DISC_SLOTS.find(s => s[0] === d.type) || [0, 0, "Other"])[2];
@@ -1901,6 +1968,7 @@ function discSheetHTML(d) {
       <div class="bignums">${[["Speed", d.speed], ["Glide", d.glide], ["Turn", d.turn], ["Fade", d.fade]].map(([l, v]) => `<span><b>${fmtNum(v)}</b>${l}</span>`).join("")}</div>
     </div>
   </div>
+  ${discStatsHTML(d)}
   <div class="field"><label for="discnote">Note <span class="tiny">(saved as you type)</span></label>
     <textarea id="discnote" data-id="${esc(d.id)}" rows="3" placeholder="e.g. go-to hyzer flip">${esc(d.note || "")}</textarea></div>
   <div class="row nowrap sheetbtns">

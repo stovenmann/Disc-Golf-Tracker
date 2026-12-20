@@ -1010,6 +1010,69 @@ check("Going back to a hole shows the discs logged on it", async () => {
   expect("hole 1's score", myScore(a), "3");
 });
 
+/* ---------- 14. hole memory and disc results ---------- */
+const memo = (a) => (a.$("#holememo") ? a.$("#holememo").textContent.replace(/\s+/g, " ").trim() : null);
+const discRows = (a) => a.$$("#dstats [data-k]").map((x) => x.getAttribute("data-k") + ": " + x.textContent.replace(/\s+/g, " ").trim());
+
+check("Each hole shows Steven's history on it: average, best, rounds and last tee disc", async () => {
+  const a = await openApp("seed=history");
+  expect("hole shown", a.holeShown(), "Hole 1");
+  expect("hole 1", memo(a), "You here · avg 3.0 · best 2 · 3 rounds · last tee Volt");
+  a.click('[data-act="nexthole"]');
+  expect("hole 2", memo(a), "You here · avg 2.5 · best 2 · 2 rounds · last tee Volt");
+  a.click('[data-act="nexthole"]');
+  expect("nothing on a hole he hasn't played here", memo(a), null);
+});
+
+check("Hole memory counts only Steven's finished rounds on the same course", async () => {
+  let a = await openApp("seed=history");
+  a.click(plus(0));                                   // a score in the round under way doesn't count yet
+  a.click('[data-act="nexthole"]');
+  a.click('[data-act="prevhole"]');                   // back on hole 1, drawn afresh
+  expect("this round left out", memo(a), "You here · avg 3.0 · best 2 · 3 rounds · last tee Volt");
+  a = await openApp("seed=history");
+  a.click('[data-act="exitround"]');
+  a.click('[data-act="newround"]');
+  a.click('[data-act="rmplayer"][data-i="0"]');
+  typeInto(a, "#playerInput", "Pat");
+  a.click('[data-act="addplayer"]');
+  a.click('[data-act="pickcourse"][data-id="c_maple"]');
+  a.click('[data-act="startround"]');
+  expect("nothing when Steven isn't playing", memo(a), null);
+});
+
+check("A disc's card shows how it's been thrown", async () => {
+  const a = await openApp("seed=history");
+  a.click('[data-act="tab"][data-tab="bag"]');
+  a.click('#main .disc[data-id="d_volt"]');
+  expect("Volt", discRows(a), [
+    "thrown: Thrown 3 times in 3 rounds",
+    "tee: Off the tee on 3 holes, averaging −0.7 vs par",
+    "spots: Most off the tee: Maple Hollow #2 ×2, Maple Hollow #1 ×1",
+  ]);
+  a.click('#modal [data-act="closemodal"]');
+  a.click('#main .disc[data-id="d_aviar"]');
+  expect("Aviar", discRows(a), ["thrown: Thrown 3 times in 2 rounds", "holed: Holed out with it 2 times"]);
+  a.click('#modal [data-act="closemodal"]');
+  a.click('#main .disc[data-id="d_judge"]');
+  expect("Judge: hole 4's penalty means it didn't hole out there", discRows(a), ["thrown: Thrown 4 times in 3 rounds", "holed: Holed out with it 3 times"]);
+});
+
+check("A disc not thrown yet says how to start", async () => {
+  const a = await openApp("seed=history");
+  a.click('[data-act="tab"][data-tab="bag"]');
+  a.click('#main .disc[data-id="d_roc"]');
+  expect("Roc3", discRows(a), ["none: Not thrown yet. Tap it under your name on the scorecard and it counts here."]);
+});
+
+check("A throw logged now shows on the disc's card at once", async () => {
+  const a = await openApp("seed=history");
+  a.click('#throws [data-act="throw"][data-id="d_roc"]');
+  a.click('[data-act="tab"][data-tab="bag"]');
+  a.click('#main .disc[data-id="d_roc"]');
+  expect("Roc3", discRows(a)[0], "thrown: Thrown 1 time in 1 round");
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");

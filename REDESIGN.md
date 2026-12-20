@@ -52,6 +52,17 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **Hole memory and disc results** (from the backlog Claude suggested; Steve picked these two,
+  built 2026-12-20).
+  - Under each hole's heading on the scorecard, one quiet line from Steven's finished rounds on
+    the same course: "You here · avg 3.0 · best 2 · 3 rounds · last tee Volt". The round being
+    played doesn't count. Nothing shows when he isn't playing or hasn't played the hole there.
+    Courses with A and B baskets mix both pins in the average.
+  - A disc's card in My Bag gets "Your throws", from the discs logged in any round: how many
+    times and in how many rounds; off the tee, with his average against par on those holes;
+    holed out with it (the last disc on a hole whose score equals the discs logged, so a hole
+    with unlogged penalty strokes doesn't count); and the three holes he tees off with it most.
+    A disc not thrown yet says how to start.
 - **Discs per throw** (asked for by Steve, built 2026-12-18). Optional, and only on Steven's row:
     nothing changes for anyone else.
   - Under his row on the scorecard, a strip of the discs in his bag. He taps the disc after each

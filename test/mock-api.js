@@ -179,6 +179,37 @@
         }),
       },
     },
+    // Steven's history on Maple Hollow, discs logged: three finished rounds (holes 1-2), plus rounds
+    // that mustn't count (another course, one he didn't play); a new round there is under way
+    history: {
+      courses: { c_maple: maple, c_oak: oak },
+      discs: bagOf(),
+      rounds: {
+        r_h1: roundOn({
+          // hole 4: 4 strokes but only 2 discs logged (penalties), so its last disc didn't hole out
+          players: ["Steven"], scores: { 0: [3, 2, null, 4].concat(nulls(5)) },
+          throws: {
+            0: [{ id: "d_heat", mold: "Heat" }, { id: "d_truth", mold: "Truth" }, { id: "d_aviar", mold: "Aviar" }],
+            1: [{ id: "d_volt", mold: "Volt" }, { id: "d_judge", mold: "Judge" }],
+            3: [{ id: "d_hex", mold: "Hex" }, { id: "d_judge", mold: "Judge" }],
+          },
+          status: "done", date: iso(20), createdAt: iso(20),
+        }),
+        r_h2: roundOn({
+          players: ["Steven"], scores: { 0: [4, 3].concat(nulls(7)) },
+          throws: { 0: [{ id: "d_heat", mold: "Heat" }, { id: "d_hex", mold: "Hex" }, { id: "d_aviar", mold: "Aviar" }, { id: "d_aviar", mold: "Aviar" }], 1: [{ id: "d_volt", mold: "Volt" }, { id: "d_truth", mold: "Truth" }, { id: "d_judge", mold: "Judge" }] },
+          status: "done", date: iso(10), createdAt: iso(10),
+        }),
+        r_h3: roundOn({
+          players: ["Pat", "Steven"], scores: { 0: [3].concat(nulls(8)), 1: [2].concat(nulls(8)) },
+          throws: { 0: [{ id: "d_volt", mold: "Volt" }, { id: "d_judge", mold: "Judge" }] },
+          status: "done", date: iso(5), createdAt: iso(5),
+        }),
+        r_oak: onOak({ players: ["Steven"], scores: { 0: oakCard([2].concat(nulls(17))) }, status: "done", date: iso(4), createdAt: iso(4) }),
+        r_pat: roundOn({ players: ["Pat"], scores: { 0: [1].concat(nulls(8)) }, status: "done", date: iso(3), createdAt: iso(3) }),
+        r_now: roundOn({ players: ["Steven", "Pat"], scores: { 0: blank(), 1: blank() }, status: "active", date: iso(0), createdAt: iso(0) }),
+      },
+    },
     // a made-up bag: ten discs, two on the shelf, two putters at the same spot on the chart
     bag: { discs: bagOf() },
     // one full round at +5 and one round finished early after 3 holes at -2
