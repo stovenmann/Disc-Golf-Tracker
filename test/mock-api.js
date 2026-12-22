@@ -55,6 +55,8 @@
   // a player's card on Oak Bend: each hole's par plus its difference, null where it wasn't played
   const oakCard = (diffs) => OAK.map((p, h) => (diffs[h] == null ? null : p + diffs[h]));
   const zeros = (n) => Array(n).fill(0), nulls = (n) => Array(n).fill(null);
+  // the same course from its long tees: holes 2, 9 and 12 play one higher, par 62
+  const OAK_LONG = OAK.map((p, h) => ([1, 8, 11].includes(h) ? p + 1 : p));
   const disc = (brand, mold, plastic, type, speed, glide, turn, fade, inBag, note) =>
     ({ brand, mold, plastic, type, speed, glide, turn, fade, inBag, note: note || "", createdAt: iso(5) });
   function bagOf() {
@@ -213,6 +215,33 @@
         r_oak: onOak({ players: ["Steven"], scores: { 0: oakCard([2].concat(nulls(17))) }, status: "done", date: iso(4), createdAt: iso(4) }),
         r_pat: roundOn({ players: ["Pat"], scores: { 0: [1].concat(nulls(8)) }, status: "done", date: iso(3), createdAt: iso(3) }),
         r_now: roundOn({ players: ["Steven", "Pat"], scores: { 0: blank(), 1: blank() }, status: "active", date: iso(0), createdAt: iso(0) }),
+      },
+    },
+    // Oak Bend with short and long tees. Steven's finished rounds: one from before the course was
+    // split (no tee saved), one Short, one Long; and a Long round under way
+    tees: {
+      courses: { c_maple: maple, c_oak: Object.assign({}, oak, { longPars: OAK_LONG }) },
+      discs: bagOf(),
+      rounds: {
+        r_t1: onOak({
+          players: ["Steven"], scores: { 0: oakCard([1, 1].concat(zeros(16))) },
+          throws: { 0: [{ id: "d_volt", mold: "Volt" }, { id: "d_truth", mold: "Truth" }, { id: "d_judge", mold: "Judge" }, { id: "d_judge", mold: "Judge" }] },
+          status: "done", date: iso(20), createdAt: iso(20),
+        }),
+        r_t2: onOak({
+          tee: "short", players: ["Steven"], scores: { 0: oakCard([-1].concat(zeros(17))) },
+          throws: { 0: [{ id: "d_hex", mold: "Hex" }, { id: "d_judge", mold: "Judge" }] },
+          status: "done", date: iso(15), createdAt: iso(15),
+        }),
+        r_t3: onOak({
+          tee: "long", pars: OAK_LONG.slice(), players: ["Steven"], scores: { 0: OAK_LONG.map((p, h) => (h ? p : p + 2)) },
+          throws: { 0: [{ id: "d_heat", mold: "Heat" }] },
+          status: "done", date: iso(10), createdAt: iso(10),
+        }),
+        r_tnow: onOak({
+          tee: "long", pars: OAK_LONG.slice(), players: ["Steven", "Pat"], scores: { 0: nulls(18), 1: nulls(18) },
+          status: "active", date: iso(0), createdAt: iso(0),
+        }),
       },
     },
     // a made-up bag: ten discs, two on the shelf, two putters at the same spot on the chart

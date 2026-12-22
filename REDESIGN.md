@@ -52,6 +52,20 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **Short and long tees** (asked for by Steve, built 2026-12-21).
+  - The course editor has Tees: One set, or Short & long. With both, every hole shows its short and
+    long par side by side, each its own button. Long starts as a copy of Short. Steve chose this
+    layout (B) over switching between two grids (A), from mock-ups made with Bellevue's pars.
+  - New round asks for the tees when the course has both; Short is picked to begin with. The round
+    plays those pars, and its tees are named on the scorecard, in Rounds and in Stats.
+  - Steve's rule: every round recorded before its course was split counts as Short. Nothing in those
+    rounds is rewritten: a round with no tee saved reads as Short while its course has both, and it
+    keeps the pars it was played with.
+  - Course bests, the hole history line and each disc's top holes keep Short and Long apart. Steve
+    chose this over sharing history between holes with the same par.
+  - If a course goes back to one set, its Long rounds stay marked Long.
+  - Data: courses add `longPars` (as long as `pars`, which holds the short ones); rounds add `tee`
+    (`short` or `long`), only on a course with both.
 - **Discs in past rounds** (asked for by Steve, built 2026-12-20). Opening a finished round in
   Rounds shows, under each hole where Steven logged discs, a line spanning the row: the discs in
   order ("Heat → Truth → Aviar"), plus "· +2 without a disc" when he took strokes he didn't log.

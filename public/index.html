@@ -640,6 +640,16 @@ table.sc td.dl .dmore { color: var(--muted); }
 .parcell .p { font-family: var(--font-display); font-size: 19px; line-height: 1.25; font-variant-numeric: lining-nums; }
 .parcell.p4 { border-color: var(--accent); background: var(--soft); }
 .parcell.p5 { border: 1.5px solid var(--over); }
+/* a course with short and long tees: each hole shows both pars, each its own button */
+.pargrid.both { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.parpair { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); overflow: hidden; text-align: center; }
+.parpair .h { display: block; padding: 4px 0 2px; font-size: 10.5px; letter-spacing: 0.04em; color: var(--muted); }
+.parpair button { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 40px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); }
+.parpair button:last-child { border-radius: 0 0 11px 11px; } /* so a par 5's outline follows the corner */
+.parpair .t { font-family: var(--font-body); font-size: 10px; font-weight: 700; color: var(--muted); }
+.parpair .p { font-family: var(--font-display); font-size: 19px; font-variant-numeric: lining-nums; }
+.parpair .p4 { background: var(--soft); }
+.parpair .p5 { box-shadow: inset 0 0 0 1.5px var(--over); }
 
 /* ---- stats ---- */
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -946,7 +956,7 @@ const state = {
   loaded: false,
   activeRoundId: null,
   holeIdx: 0,
-  setup: null,              // {courseId, players:[]}
+  setup: null,              // {courseId, players:[], nine, tee}
   statsPlayer: null,
   statsHoles: null,         // Stats shows rounds of this many holes: 18, or 9 for front and back 9s
   expanded: {},
@@ -1340,6 +1350,22 @@ function roundHoles(r) {
   return n === "front" ? all.slice(0, 9) : n === "back" ? all.slice(9) : all;
 }
 const roundPar = (r) => sum(roundHoles(r).map(h => r.pars[h]));
+/* ---------- short and long tees ----------
+   A course with both keeps its short pars in pars, as before, and its long ones in longPars. A
+   round saves the tees it was played from, with its own copy of their pars. A round recorded
+   before its course was split has none saved, and counts as Short (Steve's rule), with nothing
+   in it rewritten. On a course with one set of pars there are no tees to name, except that a
+   round played from Long stays Long. */
+const TEES = { short: "Short", long: "Long" };
+const hasTees = (c) => !!c && Array.isArray(c.longPars) && c.longPars.length === c.pars.length;
+function teeOf(r) {
+  if (r.tee === "long") return "long";
+  const c = state.courses.find(x => x.id === r.courseId);
+  return (c ? hasTees(c) : r.tee === "short") ? "short" : null;
+}
+const teeLabel = (r) => (teeOf(r) ? " · " + TEES[teeOf(r)] : "");
+// what a round was, after its date or its course's name: " · Long · Front 9"
+const layoutLabel = (r) => teeLabel(r) + nineLabel(r);
 const nineLabel = (r) => (nineOf(r) ? " · " + NINES[nineOf(r)] : "");
 function firstOpenHole(r) {
   const holes = roundHoles(r);
@@ -1651,7 +1677,7 @@ function viewPlay() {
       return `<div class="card spread">
         <div class="rsum">
           <span class="cn">${esc(r.courseName)}</span>
-          <span class="sub">${fmtDate(r.date)}${nineLabel(r)} · thru ${played}/${roundHoles(r).length}</span>
+          <span class="sub">${fmtDate(r.date)}${layoutLabel(r)} · thru ${played}/${roundHoles(r).length}</span>
           <span class="sub">${line}</span>
         </div>
         <button class="btn small primary" data-act="resume" data-id="${r.id}">Resume</button>
@@ -1683,6 +1709,17 @@ function viewSetup() {
       <button class="chip" data-act="newcourse">+ New course</button>
     </div>
   </section>
+  ${(() => {
+    const c = courses.find(x => x.id === s.courseId);
+    if (!hasTees(c)) return "";
+    return `<section class="group">
+    <span class="glabel">Tees</span>
+    <div class="row">${[["short", c.pars], ["long", c.longPars]].map(([k, pars]) => {
+      const on = (s.tee || "short") === k;
+      return `<button class="chip ${on ? "on" : ""}" data-act="picktee" data-tee="${k}" aria-pressed="${on}">${on ? icon("check", 14, 2.4) : ""}${TEES[k]} <span class="tiny">par ${sum(pars)}</span></button>`;
+    }).join("")}</div>
+  </section>`;
+  })()}
   ${(() => {
     const c = courses.find(x => x.id === s.courseId);
     if (!c || c.pars.length !== 18) return "";
@@ -1727,7 +1764,7 @@ function viewScorecard(r) {
       <button class="stepbtn" data-act="score" data-p="${pi}" data-d="1" aria-label="Plus one for ${esc(p)}">+</button>
     </div>${pi === me ? throwsHTML(r, h) : ""}`;
   }).join("");
-  return pageHead(`${esc(fmtDate(r.date))}${nineLabel(r)} · Par ${roundPar(r)}`, esc(r.courseName),
+  return pageHead(`${esc(fmtDate(r.date))}${layoutLabel(r)} · Par ${roundPar(r)}`, esc(r.courseName),
     mapButton(r.courseName, state.courses.find(c => c.id === r.courseId), true) +
     `<button class="iconbtn" data-act="exitround" aria-label="Pause round" title="Pause">${icon("pause", 20, 2)}</button>`, "round") + banner() + `
   <div class="standpin">${standingsHTML(r)}</div>
@@ -1907,13 +1944,13 @@ function viewBag() {
 // an average against par to a tenth: "+0.3", "−0.7", or "E" when it rounds to level
 const fmtAvg = (v) => (Math.abs(v) < 0.05 ? "E" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
-/* Under the hole's heading: Steven's finished rounds on this course (not the one being played),
-   with his average and best on the hole, and the disc he last teed off with there. Nothing when
+/* Under the hole's heading: Steven's finished rounds on this course from the same tees (not the
+   one being played), with his average and best on the hole, and the disc he last teed off with there. Nothing when
    he isn't playing or has no history on the hole. */
 function holeMemoHTML(r, h) {
   if (meIndex(r) < 0) return "";
   const past = state.rounds
-    .filter(x => x.id !== r.id && x.status === "done" && x.courseId === r.courseId)
+    .filter(x => x.id !== r.id && x.status === "done" && x.courseId === r.courseId && teeOf(x) === teeOf(r))
     .map(x => ({ x, pi: meIndex(x) }))
     .filter(o => o.pi >= 0 && typeof (((o.x.scores || {})[o.pi] || [])[h]) === "number")
     .sort((a, b) => (b.x.date || "").localeCompare(a.x.date || ""));
@@ -1941,7 +1978,7 @@ function discStats(d) {
       const score = ((r.scores || {})[pi] || [])[h];
       if (list[0].id === d.id) {
         if (typeof score === "number") tee.push(score - r.pars[h]);
-        const spot = r.courseName + " #" + (h + 1);
+        const spot = r.courseName + (teeOf(r) ? " " + TEES[teeOf(r)] : "") + " #" + (h + 1);
         spots[spot] = (spots[spot] || 0) + 1;
       }
       if (list[list.length - 1].id === d.id && score === list.length) holed++;
@@ -2098,7 +2135,7 @@ function viewCourses() {
       return `<div class="card spread">
         <div class="rsum">
           <span class="cn">${esc(c.name)}</span>
-          <span class="sub">${c.pars.length} holes · par ${sum(c.pars)}${plays ? ` · ${plays} round${plays > 1 ? "s" : ""}` : ""}</span>
+          <span class="sub">${c.pars.length} holes · ${hasTees(c) ? `short par ${sum(c.pars)}, long par ${sum(c.longPars)}` : `par ${sum(c.pars)}`}${plays ? ` · ${plays} round${plays > 1 ? "s" : ""}` : ""}</span>
         </div>
         <div class="row nowrap">
           ${mapButton(c.name, c)}
@@ -2122,12 +2159,25 @@ function courseEditorHTML(c) {
       <input type="number" id="choles" min="1" max="36" value="${c.pars.length}" style="width:84px" aria-label="Number of holes">
     </div>
   </div>
-  <div class="field"><label>Pars <span class="tiny">(tap a hole to cycle 3 → 4 → 5)</span></label>
+  <div class="field"><label>Tees</label>
+    <div class="row">${[["1", "One set"], ["2", "Short &amp; long"]].map(([k, label]) => {
+      const on = (c.longPars ? "2" : "1") === k;
+      return `<button class="chip ${on ? "on" : ""}" data-act="ctees" data-tees="${k}" aria-pressed="${on}">${on ? icon("check", 14, 2.4) : ""}${label}</button>`;
+    }).join("")}</div>
+    ${c.longPars && c.id ? `<p class="tiny" style="margin:8px 0 0">Rounds recorded here before you added long tees count as Short.</p>` : ""}
+  </div>
+  ${c.longPars ? `<div class="field"><label>Pars <span class="tiny">(S short, L long: tap either to cycle 3 → 4 → 5)</span></label>
+    <div class="pargrid both">
+      ${c.pars.map((_, i) => `<div class="parpair"><span class="h">H${i + 1}</span>${[["short", "S", c.pars[i]], ["long", "L", c.longPars[i]]].map(([k, letter, p]) =>
+        `<button class="${p === 4 ? "p4" : p === 5 ? "p5" : ""}" data-act="cyclepar" data-tee="${k}" data-i="${i}" aria-label="Hole ${i + 1} from ${TEES[k]}: par ${p}"><span class="t">${letter}</span><span class="p">${p}</span></button>`).join("")}</div>`).join("")}
+    </div>
+    <p class="tiny" style="margin:8px 0 0">Course par: Short <strong>${sum(c.pars)}</strong> · Long <strong>${sum(c.longPars)}</strong></p>
+  </div>` : `<div class="field"><label>Pars <span class="tiny">(tap a hole to cycle 3 → 4 → 5)</span></label>
     <div class="pargrid">
       ${c.pars.map((p, i) => `<button class="parcell ${p === 4 ? "p4" : p === 5 ? "p5" : ""}" data-act="cyclepar" data-i="${i}"><span class="h">H${i + 1}</span><span class="p">${p}</span></button>`).join("")}
     </div>
     <p class="tiny" style="margin:8px 0 0">Course par: <strong>${sum(c.pars)}</strong></p>
-  </div>
+  </div>`}
   <div class="field"><label>Map images <span class="tiny">(pop up in-app, mid-round)</span></label>
     ${(c.mapAssets || []).length ? `<div class="mthumbrow">
       ${c.mapAssets.map((a, i) => `<span class="mt"><img src="${esc(mapSrc(a))}" alt="Map ${i + 1}"><button class="rm" data-act="rmmap" data-i="${i}" aria-label="Remove map image ${i + 1}">${icon("close", 14, 2)}</button></span>`).join("")}
@@ -2162,7 +2212,7 @@ function viewHistory() {
       <button class="rtoggle" data-act="togglern" data-id="${r.id}" aria-expanded="${open}">
         <div class="rsum">
           <span class="cn">${esc(r.courseName)}</span>
-          <span class="tiny">${fmtDate(r.date)}${nineLabel(r)} · par ${roundPar(r)}</span>
+          <span class="tiny">${fmtDate(r.date)}${layoutLabel(r)} · par ${roundPar(r)}</span>
           <span class="pscores">${line}</span>
         </div>
         <span class="chev ${open ? "up" : ""}">${icon("chevron", 20)}</span>
@@ -2262,7 +2312,7 @@ function viewStats() {
   }
   const byCourse = {};
   prs.forEach(x => {
-    const k = x.r.courseName + nineLabel(x.r);
+    const k = x.r.courseName + layoutLabel(x.r);
     if (!byCourse[k] || x.t.toPar < byCourse[k].toPar) byCourse[k] = { toPar: x.t.toPar, strokes: x.t.strokes, date: x.r.date };
   });
   const keys = Object.keys(byCourse).sort();
@@ -2295,7 +2345,7 @@ function trendSVG(prs) {
   min = Math.min(min, ticks[0]); max = Math.max(max, ticks[ticks.length - 1]);
   const x = (i) => prs.length === 1 ? (padL + (W - padL - padR) / 2) : padL + (W - padL - padR) * i / (prs.length - 1);
   const y = (v) => padT + (H - padT - padB) * (max - v) / (max - min);
-  chartPts = prs.map((p, i) => ({ cx: x(i), cy: y(p.t.toPar), v: p.t.toPar, date: p.r.date, course: p.r.courseName + nineLabel(p.r), strokes: p.t.strokes }));
+  chartPts = prs.map((p, i) => ({ cx: x(i), cy: y(p.t.toPar), v: p.t.toPar, date: p.r.date, course: p.r.courseName + layoutLabel(p.r), strokes: p.t.strokes }));
   // par is a dashed line labelled "Par"; the other ticks are faint rules
   const grid = ticks.map(t => `<line class="${t === 0 ? "zero" : "grid"}" x1="${padL}" y1="${y(t)}" x2="${W - padR}" y2="${y(t)}"/>
     <text class="axis" x="${padL - 6}" y="${y(t) + 4}" text-anchor="end">${t === 0 ? "Par" : fmtPar(t)}</text>`).join("");
@@ -2542,11 +2592,12 @@ function startRound() {
   const course = state.courses.find(c => c.id === s.courseId);
   if (!course) { toast("Pick a course first."); return; }
   if (!s.players.length) { toast("Add at least one player."); return; }
+  const tee = hasTees(course) ? (s.tee === "long" ? "long" : "short") : null;
   const r = {
     id: uid("r_"),
     courseId: course.id,
     courseName: course.name,
-    pars: course.pars.slice(),
+    pars: (tee === "long" ? course.longPars : course.pars).slice(),
     players: s.players.slice(),
     scores: {},
     status: "active",
@@ -2555,6 +2606,7 @@ function startRound() {
   };
   s.players.forEach((_, i) => { r.scores[i] = course.pars.map(() => null); });
   if (course.pars.length === 18 && (s.nine === "front" || s.nine === "back")) r.nine = s.nine;
+  if (tee) r.tee = tee;
   state.rounds.push(r);
   state.activeRoundId = r.id;
   state.holeIdx = roundHoles(r)[0];
@@ -2631,6 +2683,10 @@ function finishRound(id) {
     toast("Round finished." + winnerLine);
   }
 }
+// the long pars from the editor, or none when the course has one set
+function setLongPars(c) {
+  if (modalCourse.longPars) c.longPars = modalCourse.longPars.slice(); else delete c.longPars;
+}
 function saveCourseFromModal() {
   const name = ($("#cname") ? $("#cname").value : "").trim();
   if (!name) { toast("Give the course a name."); return; }
@@ -2644,15 +2700,21 @@ function saveCourseFromModal() {
   if (ASSETS) removed.forEach(id => { ASSETS.delete(id).catch(() => {}); });
   if (modalCourse.id) {
     const c = state.courses.find(x => x.id === modalCourse.id);
-    if (c) { c.name = modalCourse.name; c.pars = modalCourse.pars.slice(); c.mapUrl = modalCourse.mapUrl; c.mapAssets = (modalCourse.mapAssets || []).slice(); scheduleSave("courses", c.id, true); }
+    if (c) { c.name = modalCourse.name; c.pars = modalCourse.pars.slice(); c.mapUrl = modalCourse.mapUrl; c.mapAssets = (modalCourse.mapAssets || []).slice(); setLongPars(c); scheduleSave("courses", c.id, true); }
   } else {
     const c = { id: uid("c_"), name: modalCourse.name, pars: modalCourse.pars.slice(), mapUrl: modalCourse.mapUrl, mapAssets: (modalCourse.mapAssets || []).slice(), createdAt: new Date().toISOString() };
+    setLongPars(c);
     state.courses.push(c);
     scheduleSave("courses", c.id, true);
     if (state.setup) state.setup.courseId = c.id;
   }
   closeModal();
   render();
+}
+/* after a tap in the course editor: the open sheet's contents are swapped, not the sheet itself, so
+   it stays scrolled where it was and doesn't slide up again */
+function redrawCourseEditor() {
+  $("#modal .sheet").innerHTML = `<div class="grab" aria-hidden="true"></div>${courseEditorHTML(modalCourse)}`;
 }
 function syncModalInputs() {
   if (!modalCourse) return;
@@ -2661,10 +2723,11 @@ function syncModalInputs() {
 }
 function setModalHoles(n) {
   n = Math.max(1, Math.min(36, n || 0));
-  const pars = modalCourse.pars;
-  while (pars.length < n) pars.push(3);
-  pars.length = n;
-  openModal(courseEditorHTML(modalCourse));
+  [modalCourse.pars, modalCourse.longPars, modalCourse.keptLong].filter(Boolean).forEach(pars => {
+    while (pars.length < n) pars.push(3);
+    pars.length = n;
+  });
+  redrawCourseEditor();
 }
 
 /* ================= event wiring ================= */
@@ -2705,6 +2768,7 @@ document.addEventListener("click", (e) => {
     case "newround": state.setup = { courseId: state.courses.length === 1 ? state.courses[0].id : null, players: ["Steven"] }; render(); break;
     case "cancelsetup": state.setup = null; render(); break;
     case "pickcourse": state.setup.courseId = id; render(); break;
+    case "picktee": state.setup.tee = el.getAttribute("data-tee"); render(); break;
     case "picknine": state.setup.nine = el.getAttribute("data-nine") || null; render(); break;
     case "rmplayer": state.setup.players.splice(+el.getAttribute("data-i"), 1); render(); break;
     case "addplayer": addPlayerFromInput(); break;
@@ -2757,7 +2821,7 @@ document.addEventListener("click", (e) => {
     case "newcourse": modalCourse = { id: null, name: "", pars: Array(18).fill(3), mapUrl: "" }; openModal(courseEditorHTML(modalCourse)); break;
     case "editcourse": {
       const c = state.courses.find(x => x.id === id);
-      if (c) { modalCourse = { id: c.id, name: c.name, pars: c.pars.slice(), mapUrl: c.mapUrl || "", mapAssets: (c.mapAssets || []).slice() }; openModal(courseEditorHTML(modalCourse)); }
+      if (c) { modalCourse = { id: c.id, name: c.name, pars: c.pars.slice(), longPars: hasTees(c) ? c.longPars.slice() : null, mapUrl: c.mapUrl || "", mapAssets: (c.mapAssets || []).slice() }; openModal(courseEditorHTML(modalCourse)); }
       break;
     }
     case "maps": openMapView(el.getAttribute("data-id") || null, el.getAttribute("data-name")); break;
@@ -2784,13 +2848,22 @@ document.addEventListener("click", (e) => {
       openModal(courseEditorHTML(modalCourse));
       break;
     }
+    case "ctees":
+      // Long starts as a copy of Short; switched off and on again, it keeps what was set
+      if (!modalCourse) break;
+      syncModalInputs();
+      if (el.getAttribute("data-tees") === "2") modalCourse.longPars = modalCourse.longPars || modalCourse.keptLong || modalCourse.pars.slice();
+      else { modalCourse.keptLong = modalCourse.longPars || modalCourse.keptLong; modalCourse.longPars = null; }
+      redrawCourseEditor();
+      break;
     case "choles": if (modalCourse) { syncModalInputs(); setModalHoles(+el.getAttribute("data-n")); } break;
     case "cyclepar": {
       if (!modalCourse) break;
       syncModalInputs();
       const i = +el.getAttribute("data-i");
-      modalCourse.pars[i] = modalCourse.pars[i] >= 5 ? 3 : modalCourse.pars[i] + 1;
-      openModal(courseEditorHTML(modalCourse));
+      const pars = el.getAttribute("data-tee") === "long" ? modalCourse.longPars : modalCourse.pars;
+      pars[i] = pars[i] >= 5 ? 3 : pars[i] + 1;
+      redrawCourseEditor();
       break;
     }
     case "savecourse": saveCourseFromModal(); break;

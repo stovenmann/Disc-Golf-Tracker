@@ -1106,6 +1106,162 @@ check("A disc deleted from My Bag still shows by its name in past rounds", async
   expectTrue("and in the round's discs, got " + pastSum(a), /Teebird ×1/.test(pastSum(a)));
 });
 
+/* ---------- 16. short and long tees ---------- */
+const text = (el) => el.textContent.replace(/\s+/g, " ").trim();
+const editCourse = (a, id) => { a.click('[data-act="tab"][data-tab="courses"]'); a.click('[data-act="editcourse"][data-id="' + id + '"]'); };
+const splitTees = (a) => a.click('#modal [data-act="ctees"][data-tees="2"]');
+const parBtn = (tee, hole) => '#modal [data-act="cyclepar"][data-tee="' + tee + '"][data-i="' + (hole - 1) + '"]';
+const parsShown = (a, tee) => a.$$('#modal [data-act="cyclepar"][data-tee="' + tee + '"] .p').map((p) => Number(p.textContent));
+
+check("A course can have short and long tees, each hole with its own par from both", async () => {
+  const a = await openApp("seed=eighteen");
+  const was = a.mock.peek("courses", "c_oak").pars;
+  editCourse(a, "c_oak");
+  expect("one set of pars to begin with", parsShown(a, "long").length, 0);
+  splitTees(a);
+  expect("Long starts as a copy of Short", [parsShown(a, "short"), parsShown(a, "long")], [was, was]);
+  const small = a.$$('#modal [data-act="cyclepar"]').filter((b) => b.getBoundingClientRect().height < 40);
+  expect("every par is big enough to tap", small.length, 0);
+  expectTrue("the grid fits the phone", a.$("#modal .pargrid").scrollWidth <= a.$("#modal .pargrid").clientWidth + 1);
+  a.click(parBtn("long", 2));
+  a.click(parBtn("long", 3));
+  a.click('#modal [data-act="savecourse"]');
+  await until(() => a.mock.peek("courses", "c_oak").longPars);
+  const c = a.mock.peek("courses", "c_oak");
+  expect("short pars untouched", c.pars, was);
+  expect("long pars", c.longPars, was.map((p, i) => (i === 1 || i === 2 ? p + 1 : p)));
+  const card = a.$$("#main .card").map(text).find((t) => /Oak Bend/.test(t));
+  expectTrue("both pars on the Courses tab, got " + card, /18 holes · short par 59, long par 61/.test(card));
+  editCourse(a, "c_oak");
+  a.click('#modal [data-act="ctees"][data-tees="1"]');
+  expect("back to one set", parsShown(a, "long").length, 0);
+  splitTees(a);
+  expect("a change of mind keeps the long pars", parsShown(a, "long"), c.longPars);
+  a.click('#modal [data-act="ctees"][data-tees="1"]');
+  a.click('#modal [data-act="savecourse"]');
+  await until(() => !("longPars" in a.mock.peek("courses", "c_oak")));
+  expect("stored with one set again", [a.mock.peek("courses", "c_oak").pars, "longPars" in a.mock.peek("courses", "c_oak")], [was, false]);
+});
+
+check("Tapping a par keeps your place in the course editor, and what's typed", async () => {
+  const a = await openApp("seed=tees");
+  editCourse(a, "c_oak");
+  typeInto(a, "#cname", "Oak Bend Park");
+  const sheet = a.$("#modal .sheet");
+  sheet.scrollTop = 160;
+  const at = sheet.scrollTop;
+  expectTrue("the sheet scrolls", at > 0);
+  a.click(parBtn("long", 18));
+  expect("scrolled where it was", a.$("#modal .sheet").scrollTop, at);
+  expect("hole 18 from Long", text(a.$(parBtn("long", 18))), "L4");
+  expect("the name typed is kept", a.$("#cname").value, "Oak Bend Park");
+});
+
+check("Changing the number of holes changes both tees", async () => {
+  const a = await openApp("seed=tees");
+  editCourse(a, "c_oak");
+  a.click('#modal [data-act="choles"][data-n="9"]');
+  expect("nine holes from each", [parsShown(a, "short").length, parsShown(a, "long").length], [9, 9]);
+  a.click('#modal [data-act="choles"][data-n="18"]');
+  expect("and eighteen again", [parsShown(a, "short").length, parsShown(a, "long").length], [18, 18]);
+  a.click('#modal [data-act="choles"][data-n="9"]');
+  a.click('#modal [data-act="savecourse"]');
+  await until(() => a.mock.peek("courses", "c_oak").pars.length === 9);
+  const c = a.mock.peek("courses", "c_oak");
+  expect("stored, nine each", [c.pars.length, c.longPars.length], [9, 9]);
+});
+
+check("Splitting a course puts every round already recorded there on Short, unchanged", async () => {
+  const a = await openApp("seed=ninestats");
+  const stored = () => JSON.stringify([...a.mock.store.rounds.entries()]);
+  const before = stored();
+  editCourse(a, "c_oak");
+  splitTees(a);
+  a.click(parBtn("long", 1));
+  a.click('#modal [data-act="savecourse"]');
+  await until(() => a.mock.peek("courses", "c_oak").longPars);
+  await wait(900);
+  a.click('[data-act="tab"][data-tab="history"]');
+  const cards = a.$$("#main .card").map(text);
+  expect("Oak Bend rounds marked Short", cards.filter((c) => /^Oak Bend .*· Short/.test(c)).length, 5);
+  expect("none marked Long", cards.filter((c) => /Long/.test(c)).length, 0);
+  expectTrue("Maple Hollow has no tees to name", !/Short/.test(cards.find((c) => /^Maple Hollow/.test(c))));
+  expectTrue("a 9 says both, got " + cards[2], cards.some((c) => /· Short · Back 9 · par 30/.test(c)));
+  expect("the saved rounds weren't rewritten", stored(), before);
+  a.click('[data-act="tab"][data-tab="stats"]');
+  expectTrue("best 18, got " + bests(a)[0], /^Oak Bend · Short \| 58 \(−1\)/.test(bests(a)[0]));
+});
+
+check("Teeing off from Long plays the long pars and saves the round as Long", async () => {
+  const a = await openApp("seed=tees");
+  a.click('[data-act="exitround"]');
+  a.click('[data-act="newround"]');
+  a.click('[data-act="pickcourse"][data-id="c_maple"]');
+  expect("no tees to pick on a course with one set", a.$$('[data-act="picktee"]').length, 0);
+  a.click('[data-act="pickcourse"][data-id="c_oak"]');
+  expect("choices", a.$$('[data-act="picktee"]').map(text), ["Short par 59", "Long par 62"]);
+  expect("Short to begin with", text(a.$('[data-act="picktee"][aria-pressed="true"]')), "Short par 59");
+  a.click('[data-act="picktee"][data-tee="long"]');
+  a.click('[data-act="picknine"][data-nine="front"]');
+  a.click('[data-act="startround"]');
+  const over = a.$(".phead .over").textContent;
+  expectTrue("header names the tees, the nine and its par, got " + over, /· Long · Front 9 · Par 31$/.test(over));
+  a.click('[data-act="nexthole"]');
+  expect("hole 2 from Long", a.$(".holehead .hpar").textContent, "Par 4");
+  a.click(plus(0));
+  const id = a.js("state.activeRoundId");
+  await until(() => ((a.mock.peek("rounds", id) || { scores: [[]] }).scores[0] || [])[1] === 4);
+  const r = a.mock.peek("rounds", id);
+  expect("stored", [r.tee, r.pars, r.scores[0][1]], ["long", a.mock.peek("courses", "c_oak").longPars, 4]);
+});
+
+check("A round on a course with one set of pars has no tees, and Short is saved as Short", async () => {
+  const a = await openApp("seed=tees");
+  const start = async (course) => {
+    a.click('[data-act="exitround"]');
+    a.click('[data-act="newround"]');
+    a.click('[data-act="pickcourse"][data-id="' + course + '"]');
+    a.click('[data-act="startround"]');
+    const id = a.js("state.activeRoundId");
+    await until(() => a.mock.peek("rounds", id));
+    return a.mock.peek("rounds", id);
+  };
+  const short = await start("c_oak");
+  expect("Oak Bend from Short", [short.tee, short.pars], ["short", a.mock.peek("courses", "c_oak").pars]);
+  expect("Steven's history from Short: the old round and the Short one", memo(a), "You here · avg 3.0 · best 2 · 2 rounds · last tee Hex");
+  const maple = await start("c_maple");
+  expect("Maple Hollow", "tee" in maple, false);
+  expectTrue("no tee in its header", !/Short|Long/.test(a.$(".phead .over").textContent));
+});
+
+check("Short and long rounds are kept apart in hole history, course bests and disc results", async () => {
+  const a = await openApp("seed=tees");
+  expect("hole 1 from Long", memo(a), "You here · avg 5.0 · best 5 · 1 round · last tee Heat");
+  a.click('[data-act="exitround"]');
+  expectTrue("the round in progress says Long", /· Long · thru 0\/18/.test(text(a.$("#main .card"))));
+  a.click('[data-act="tab"][data-tab="stats"]');
+  const b = bests(a);
+  expect("a best from each", b.length, 2);
+  expectTrue("Long, got " + b[0], /^Oak Bend · Long \| 64 \(\+2\)/.test(b[0]));
+  expectTrue("Short, got " + b[1], /^Oak Bend · Short \| 58 \(−1\)/.test(b[1]));
+  a.click('[data-act="tab"][data-tab="bag"]');
+  a.click('#main .disc[data-id="d_heat"]');
+  expect("Heat", discRows(a).pop(), "spots: Most off the tee: Oak Bend Long #1 ×1");
+  a.click('#modal [data-act="closemodal"]');
+  a.click('#main .disc[data-id="d_volt"]');
+  expect("Volt, from before the split", discRows(a).pop(), "spots: Most off the tee: Oak Bend Short #1 ×1");
+});
+
+check("Going back to one set of pars leaves a Long round marked Long", async () => {
+  const a = await openApp("seed=tees");
+  editCourse(a, "c_oak");
+  a.click('#modal [data-act="ctees"][data-tees="1"]');
+  a.click('#modal [data-act="savecourse"]');
+  a.click('[data-act="tab"][data-tab="history"]');
+  const cards = a.$$("#main .card").map(text);
+  expect("Long, then the two short rounds unmarked", cards.map((c) => (/Long/.test(c) ? "Long" : /Short/.test(c) ? "Short" : "-")), ["Long", "-", "-"]);
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");
