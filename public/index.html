@@ -779,6 +779,7 @@ table.hg tr.tot td:first-child { font-family: var(--font-body); font-size: 11px;
 .tlist, .hlist { margin: 0; padding: 0; list-style: none; color: var(--ink2); }
 .tlist { font-size: 13.5px; line-height: 1.7; }
 .hlist li { display: grid; grid-template-columns: 52px 30px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.hlist.years li { grid-template-columns: 70px 30px minmax(0, 1fr); } /* room for "Dec 24 ’26" */
 .hlist li:first-child { border-top: 0; }
 .hlist .mark { justify-self: center; color: var(--ink); }
 .hlist .mark.under { color: var(--under-ink); }
@@ -1067,6 +1068,12 @@ const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slic
 const fmtDate = (iso) => {
   const d = new Date(iso);
   return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+};
+// for tight spots: an earlier year is shortened, "Dec 24 ’26"
+const thisYear = (iso) => new Date(iso).getFullYear() === new Date().getFullYear();
+const fmtDateTight = (iso) => {
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + (thisYear(iso) ? "" : " ’" + String(d.getFullYear()).slice(-2));
 };
 function fmtPar(n) {
   if (n === 0) return "E";
@@ -2126,7 +2133,7 @@ function holeCardHTML(h) {
     ${plays.length > 1 ? `<span class="glabel">Scores over time</span>${holeDotsSVG(plays, info.pars[h])}` : ""}
     ${teeDiscsHTML(plays)}
     <span class="glabel">Every round</span>
-    <ul class="hlist">${plays.slice().reverse().map(p => `<li><span>${fmtDate(p.r.date)}</span>${markHTML(p)}${p.discs.length ? `<span class="hd">${discSeqHTML(p.discs, p.score)}</span>` : ""}</li>`).join("")}</ul>`}
+    <ul class="hlist${plays.every(p => thisYear(p.r.date)) ? "" : " years"}">${plays.slice().reverse().map(p => `<li><span>${fmtDateTight(p.r.date)}</span>${markHTML(p)}${p.discs.length ? `<span class="hd">${discSeqHTML(p.discs, p.score)}</span>` : ""}</li>`).join("")}</ul>`}
     <div class="row nowrap hhnav">${step(at - 1, n => "‹ Hole " + n)}${step(at + 1, n => "Hole " + n + " ›")}<button class="btn primary" style="flex:1" data-act="closemodal">Done</button></div>
   </div>`;
 }
@@ -2548,7 +2555,7 @@ function viewCourseStats(all) {
   }
   html += `<div class="tiles">
     <div class="tile"><div class="v">${full.length}</div><div class="k">Rounds</div></div>
-    <div class="tile"><div class="v ${best && best.t.toPar < 0 ? "good" : ""}">${best ? fmtPar(best.t.toPar) : "–"}</div><div class="k">Best${best ? " · " + fmtDate(best.r.date) : ""}</div></div>
+    <div class="tile"><div class="v ${best && best.t.toPar < 0 ? "good" : ""}">${best ? fmtPar(best.t.toPar) : "–"}</div><div class="k">Best${best ? `, <span style="white-space:nowrap">${fmtDateTight(best.r.date)}</span>` : ""}</div></div>
     <div class="tile"><div class="v">${full.length ? fmtAvg(mean(toPars)) : "–"}</div><div class="k">Average</div></div>
   </div>`;
   if (rest) html += `<p class="tiny" style="padding:0 4px">${rest}${full.length ? " more" : ""} round${rest > 1 ? "s" : ""} that ${rest > 1 ? "weren't" : "wasn't"} a full ${info.pars.length} count${rest > 1 ? "" : "s"} hole by hole.</p>`;

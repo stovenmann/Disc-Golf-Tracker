@@ -1294,7 +1294,7 @@ check("Stats lists each course and its tees, and opens one", async () => {
   expect("tees shown", text(a.$('[data-act="statstee"][aria-pressed="true"]')), "Short");
   const tiles = statTiles(a);
   expect("rounds and average", [tiles[0], tiles[2]], ["Rounds 7", "Average +2.7"]);
-  expectTrue("best, with its date, got " + tiles[1], /^Best · [A-Z][a-z]{2} \d+ E$/.test(tiles[1]));
+  expectTrue("best, with its date, got " + tiles[1], /^Best, [A-Z][a-z]{2} \d+( ’\d\d)? E$/.test(tiles[1]));
   expect("trend for this course only", a.$$("#chartwrap .pt").length, 7);
   expectTrue("says what else counts", /2 more rounds that weren't a full 18 count hole by hole/.test(a.$("main").textContent));
   a.click('[data-act="statstee"][data-tee="long"]');
@@ -1383,6 +1383,21 @@ check("A hole's card shows every score on it, results by tee disc, and steps hol
   a.click('.hbrow[data-h="17"]');
   expect("from Averages too", text(a.$("#modal h3")), "Hole 18 par 3");
   expect("nothing after the last hole", a.$$('#modal [data-act="holecard"]').map(text), ["‹ Hole 17"]);
+});
+
+check("Rounds from an earlier year keep their dates on one line in tight spots", async () => {
+  const a = await openApp("seed=deep");
+  const year = new Date().getFullYear();
+  expect("this year", a.js(`fmtDateTight("${year}-06-09T12:00:00")`), "Jun 9");
+  expect("an earlier year", a.js(`fmtDateTight("${year - 2}-12-24T12:00:00")`), "Dec 24 ’" + String(year - 2).slice(2));
+  a.js(`state.rounds.forEach(r => { if (r.status === "done") r.date = "${year - 2}-12-" + (r.id === "r_s1" ? "01" : r.date.slice(8, 10)) + "T12:00:00"; })`);
+  openCourse(a, "Oak Bend · Short");
+  const lines = (el) => Math.round(el.getBoundingClientRect().height / 15);
+  a.click('table.hg tr[data-h="4"]');
+  const dates = a.$$("#modal .hlist li > span:first-child");
+  expectTrue("dates carry the year, got " + dates[0].textContent, /’\d\d$/.test(dates[0].textContent));
+  expect("each on one line", dates.filter((d) => lines(d) > 1).length, 0);
+  expectTrue("the scores still line up", new Set(a.$$("#modal .hlist .mark").map((m) => Math.round(m.getBoundingClientRect().left + m.getBoundingClientRect().width / 2))).size === 1);
 });
 
 check("During a round, You here opens the hole's history and closes back to the score", async () => {
