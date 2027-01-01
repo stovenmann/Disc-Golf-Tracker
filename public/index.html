@@ -35,6 +35,7 @@
   --accent-ink: #F8F3E7;
   --soft: #E7ECE2;
   --brass: #83673A;
+  --friend: #83673A; /* a friend's line beside yours */
   --under: #1F4A34;
   --under-ink: #F8F3E7;
   --over: #984A2C;
@@ -59,6 +60,7 @@
   --accent-ink: #1A1408;
   --soft: #202B23;
   --brass: #CBAA6C;
+  --friend: #7FA9D6; /* not brass: at night that's your own line's gold */
   --under: #8CC9A2;
   --under-ink: #0E1511;
   --over: #DE8A5E;
@@ -666,6 +668,7 @@ table.sc td.dl .dmore { color: var(--muted); }
 .tile .v { font-family: var(--font-display); font-size: 26px; line-height: 1.1; font-variant-numeric: lining-nums; }
 .tile .v.good { color: var(--under); }
 .tile .k { font-size: 12px; color: var(--muted); }
+.tile .nb { white-space: nowrap; }
 .cardhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 .cardhead .glabel { margin: 0; }
 .chartwrap { position: relative; margin-top: 4px; }
@@ -691,10 +694,10 @@ table.sc td.dl .dmore { color: var(--muted); }
   display: none;
   z-index: 5;
 }
-.bestlist { margin: 0; padding: 0; list-style: none; }
-.bestlist li { border-top: 1px solid var(--line); }
-.bestlist li:first-child { border-top: none; }
-.bestlist button {
+.openlist { margin: 0; padding: 0; list-style: none; }
+.openlist li { border-top: 1px solid var(--line); }
+.openlist li:first-child { border-top: none; }
+.openlist button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -707,10 +710,10 @@ table.sc td.dl .dmore { color: var(--muted); }
   font-size: 14.5px;
   text-align: left;
 }
-.bestlist .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.bestlist .nm .tiny { display: block; margin-top: 1px; }
-.bestlist .b { font-family: var(--font-display); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
-.bestlist svg { flex: none; color: var(--muted); transform: rotate(-90deg); }
+.openlist .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.openlist .nm .tiny { display: block; margin-top: 1px; }
+.openlist .b { font-family: var(--font-display); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.openlist svg { flex: none; color: var(--muted); transform: rotate(-90deg); }
 
 /* ---- a course's stats: what to work on, then hole by hole as a grid or as averages ---- */
 .insight { background: var(--soft); border-color: transparent; }
@@ -758,6 +761,35 @@ table.hg tr.tot td:first-child { font-family: var(--font-body); font-size: 11px;
 .hbar i { position: absolute; top: 0; height: 12px; }
 .hbar .over { left: var(--par); background: var(--over); border-radius: 0 4px 4px 0; }
 .hbar .under { right: calc(100% - var(--par)); background: var(--under); border-radius: 4px 0 0 4px; }
+
+/* ---- Steven against a friend: hole by hole, rounds together, and the two of them on one hole ---- */
+.vsends { display: flex; justify-content: space-between; gap: 12px; margin: 0 98px 6px 40px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.vsends span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vsrow { grid-template-columns: 30px minmax(0, 1fr) 40px 38px; }
+.vsrow .lt { font-variant-numeric: tabular-nums; }
+.hbar .you { left: var(--par); background: var(--under); border-radius: 0 4px 4px 0; }
+.hbar .them { right: calc(100% - var(--par)); background: var(--over); border-radius: 4px 0 0 4px; }
+.vrounds { margin: 0; padding: 0; list-style: none; }
+.vrounds li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink2); }
+.vrounds li:first-child { border-top: 0; }
+.vrounds .tiny { display: block; }
+.vrounds b { color: var(--ink); font-weight: 600; }
+.hh .vsline { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--ink2); }
+.hh .vsline b { color: var(--ink); font-weight: 600; }
+.hh .pace + .vsline, .hh .vsline + .vsline { margin-top: -8px; }
+.vskey { display: flex; gap: 16px; margin: 0 0 2px; font-size: 12.5px; color: var(--ink2); }
+.vskey i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; background: var(--accent); }
+.vskey .them i { background: none; border: 2.5px solid var(--friend); }
+.hdots .me { stroke: var(--accent); }
+.hdots .them { stroke: var(--friend); }
+.hdots path.me, .hdots path.them { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.hdots circle.me { fill: var(--accent); stroke: var(--surface); }
+.hdots circle.them { fill: var(--surface); stroke-width: 2.5; }
+.hlist.two li { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) 56px; }
+.hlist.two li > :nth-child(n+2) { justify-self: center; max-width: 100%; }
+.hlist.two li > :last-child { justify-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hlist.two .hd { padding-bottom: 6px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.hlist.two .hd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- a hole's card: every score on it, from Stats or during a round ---- */
 .hh h3 { margin: 2px 0 12px; }
@@ -1051,6 +1083,7 @@ const state = {
   holeIdx: 0,
   setup: null,              // {courseId, players:[], nine, tee}
   statsPlayer: null,
+  statsVs: null,            // a friend open in Stats: {name, key: a course and its tees, or null for all}
   statsCourse: null,        // a course open in Stats: {id, tee, view: "rounds" | "avg"}
   statsHoles: null,         // Stats shows rounds of this many holes: 18, or 9 for front and back 9s
   expanded: {},
@@ -2110,31 +2143,35 @@ function paceHTML(r) {
   if (!done.length || usual.some(u => !u.length)) return "";
   return `<p class="pace">Thru ${done.length} you're <b>${fmtPar(totals(r, pi).toPar)}</b>. You're usually <b>${fmtAvg(sum(usual.map(mean)))}</b> by now.</p>`;
 }
+// ‹ Hole 4 · Hole 6 › · Done
+function holeNavHTML(holes, h) {
+  const at = holes.indexOf(h), step = (i, label) => (i >= 0 && i < holes.length ? `<button class="btn" data-act="holecard" data-h="${holes[i]}">${label(holes[i] + 1)}</button>` : "");
+  return `<div class="row nowrap hhnav">${step(at - 1, n => "‹ Hole " + n)}${step(at + 1, n => "Hole " + n + " ›")}<button class="btn primary" style="flex:1" data-act="closemodal">Done</button></div>`;
+}
 /* The hole's card. modalHole says whose history it is and where from: {courseId, tee, name} from
-   Stats, or {round} while playing, when it's Steven's and steps through the round's own holes
+   Stats, {courseId, tee, vs: a friend} from a friend's page, or {round} while playing, when it's Steven's and steps through the round's own holes
    without moving the scorecard. */
 function holeCardHTML(h) {
+  if (modalHole.vs) return holeVsCardHTML(h);
   const live = modalHole.round ? state.rounds.find(x => x.id === modalHole.round) : null;
   const courseId = live ? live.courseId : modalHole.courseId, tee = live ? teeOf(live) : modalHole.tee;
   const who = live ? meIndex : (r) => r.players.indexOf(modalHole.name);
   const plays = holePlays(who, courseId, tee, h), scores = plays.map(p => p.score);
   const info = live ? { name: live.courseName, pars: live.pars } : courseInfo(courseId, tee);
-  const holes = live ? roundHoles(live) : info.pars.map((_, i) => i), at = holes.indexOf(h);
   const others = !live && modalHole.name.trim().toLowerCase() !== ME;
   const nums = plays.length ? [["Average", mean(scores).toFixed(1)], ["Best", Math.min.apply(null, scores)]]
     .concat(plays.length >= LATELY * 2 ? [["Last 3", mean(scores.slice(-LATELY)).toFixed(1)]] : [], [["Rounds", plays.length]]) : [];
-  const step = (i, label) => (i >= 0 && i < holes.length ? `<button class="btn" data-act="holecard" data-h="${holes[i]}">${label(holes[i] + 1)}</button>` : "");
   return `<div class="hh">
     <span class="over">${esc(info.name)}${tee ? " · " + TEES[tee] : ""}${others ? " · " + esc(modalHole.name) : ""}</span>
     <h3>Hole ${h + 1} <span class="tiny">par ${info.pars[h]}</span></h3>
-    ${live ? paceHTML(live) : ""}
+    ${live ? paceHTML(live) + vsPartnersHTML(live, h) : ""}
     ${!plays.length ? `<p class="sub">Not played yet${tee ? " from " + TEES[tee] : ""}.</p>` : `
     <div class="hh4">${nums.map(([k, v]) => `<span><b>${v}</b>${k}</span>`).join("")}</div>
     ${plays.length > 1 ? `<span class="glabel">Scores over time</span>${holeDotsSVG(plays, info.pars[h])}` : ""}
     ${teeDiscsHTML(plays)}
     <span class="glabel">Every round</span>
     <ul class="hlist${plays.every(p => thisYear(p.r.date)) ? "" : " years"}">${plays.slice().reverse().map(p => `<li><span>${fmtDateTight(p.r.date)}</span>${markHTML(p)}${p.discs.length ? `<span class="hd">${discSeqHTML(p.discs, p.score)}</span>` : ""}</li>`).join("")}</ul>`}
-    <div class="row nowrap hhnav">${step(at - 1, n => "‹ Hole " + n)}${step(at + 1, n => "Hole " + n + " ›")}<button class="btn primary" style="flex:1" data-act="closemodal">Done</button></div>
+    ${holeNavHTML(live ? roundHoles(live) : info.pars.map((_, i) => i), h)}
   </div>`;
 }
 function openHoleCard(h) {
@@ -2475,6 +2512,11 @@ function viewStats() {
     if (all.some(x => x.r.courseId === sc.id && teeOf(x.r) === sc.tee)) return viewCourseStats(all);
     state.statsCourse = null; // nothing left there, such as after deleting its only round
   }
+  if (state.statsVs) {
+    const together = sameName(name, ME) ? roundsWith(state.statsVs.name) : [];
+    if (together.length) return viewVs(together);
+    state.statsVs = null;
+  }
   const complete = all.filter(x => x.t.played === x.holes);
   const early = all.length - complete.length;
   const sizes = [...new Set(complete.map(x => x.holes))].sort((a, b) => b - a);
@@ -2524,8 +2566,9 @@ function viewStats() {
     items.push(row(x.r.courseName + teeLabel(x.r), "No full round yet", "–", x.r));
   });
   if (items.length) {
-    html += `<div class="card"><div class="cardhead"><span class="glabel">Your courses</span><span class="tiny">Best · tap for hole by hole</span></div><ul class="bestlist">${items.join("")}</ul></div>`;
+    html += `<div class="card"><div class="cardhead"><span class="glabel">Your courses</span><span class="tiny">Best · tap for hole by hole</span></div><ul class="openlist bestlist">${items.join("")}</ul></div>`;
   }
+  if (sameName(name, ME)) html += vsListHTML();
   return html;
 }
 /* ---------- one course's stats ----------
@@ -2555,7 +2598,7 @@ function viewCourseStats(all) {
   }
   html += `<div class="tiles">
     <div class="tile"><div class="v">${full.length}</div><div class="k">Rounds</div></div>
-    <div class="tile"><div class="v ${best && best.t.toPar < 0 ? "good" : ""}">${best ? fmtPar(best.t.toPar) : "–"}</div><div class="k">Best${best ? `, <span style="white-space:nowrap">${fmtDateTight(best.r.date)}</span>` : ""}</div></div>
+    <div class="tile"><div class="v ${best && best.t.toPar < 0 ? "good" : ""}">${best ? fmtPar(best.t.toPar) : "–"}</div><div class="k">Best${best ? `, <span class="nb">${fmtDateTight(best.r.date)}</span>` : ""}</div></div>
     <div class="tile"><div class="v">${full.length ? fmtAvg(mean(toPars)) : "–"}</div><div class="k">Average</div></div>
   </div>`;
   if (rest) html += `<p class="tiny" style="padding:0 4px">${rest}${full.length ? " more" : ""} round${rest > 1 ? "s" : ""} that ${rest > 1 ? "weren't" : "wasn't"} a full ${info.pars.length} count${rest > 1 ? "" : "s"} hole by hole.</p>`;
@@ -2576,7 +2619,7 @@ function courseSummaryHTML(name, info, holes, toPars) {
   const worst = avg.map((v, h) => ({ v, h })).filter(x => x.v !== null && x.v >= 0.05).sort((a, b) => b.v - a.v || a.h - b.h).slice(0, 3);
   if (worst.length) {
     const ns = worst.map(x => x.h + 1), many = ns.length > 1;
-    say.push(`<b>Hole${many ? "s" : ""} ${many ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : ns[0]}</b> cost${many ? "" : "s"} ${them} the most: <b>${sum(worst.map(x => x.v)).toFixed(1)}</b> strokes over par a round${many ? " between them" : ""}.`);
+    say.push(`<b>Hole${many ? "s" : ""} ${listOf(ns)}</b> cost${many ? "" : "s"} ${them} the most: <b>${sum(worst.map(x => x.v)).toFixed(1)}</b> strokes over par a round${many ? " between them" : ""}.`);
   }
   if (all && avg.length === 18) say.push(`Front 9 averages <b>${fmtAvg(sum(avg.slice(0, 9)))}</b>, back 9 <b>${fmtAvg(sum(avg.slice(9)))}</b>.`);
   if (toPars.length >= LATELY * 2) {
@@ -2615,6 +2658,134 @@ function holeAveragesHTML(holes) {
       <span class="hbar" style="--par:${(left / span * 100).toFixed(1)}%">${x.avg === null || fmtAvg(x.avg) === "E" ? "" : `<i class="${x.avg < 0 ? "under" : "over"}" style="width:${(Math.abs(x.avg) / span * 100).toFixed(1)}%"></i>`}</span>
       <span class="av">${x.avg === null ? "–" : fmtAvg(x.avg)}</span>${any ? `<span class="lt">${x.late ? arrow[x.late] + x.late : ""}</span>` : ""}</button>`).join("")}</div>
     <p class="tiny hbnote">Hardest first. ${any ? "Lately: the last 3 rounds on a hole against the ones before." : "Better or worse lately shows once you've played a hole 6 times."} Tap a hole for its history.</p>`;
+}
+/* ---------- Steven against a friend ----------
+   Only from rounds they were both in. A round counts toward the record when both finished it (a 9
+   they both finished counts); hole by hole uses every hole they both scored. The edge is the friend's
+   strokes minus Steven's, so more than zero is Steven ahead. */
+const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+const courseKey = (r) => r.courseId + "|" + (teeOf(r) || "");
+const listOf = (ns) => (ns.length > 1 ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : String(ns[0]));
+function roundsWith(friend) {
+  const on = (r, pi, h) => { const s = ((r.scores || {})[pi] || [])[h]; return typeof s === "number" ? s : null; };
+  return state.rounds.filter(r => r.status === "done").map(r => {
+    const me = meIndex(r), them = r.players.findIndex(p => sameName(p, friend));
+    const holes = roundHoles(r), both = {};
+    holes.forEach(h => { const a = on(r, me, h), b = on(r, them, h); if (a !== null && b !== null) both[h] = { mine: a, theirs: b, edge: b - a, par: r.pars[h] }; });
+    const all = Object.keys(both).map(h => both[h]);
+    return { r, both, counts: all.length > 0 && all.length === holes.length, mine: sum(all.map(s => s.mine)), theirs: sum(all.map(s => s.theirs)), edge: sum(all.map(s => s.edge)), shared: all.length };
+  }).filter(x => x.shared).sort((a, b) => (a.r.date || "").localeCompare(b.r.date || ""));
+}
+// how a list of edges went: won, lost, tied; recordText is "3–2, 1 tied"
+const record = (edges) => ({ won: edges.filter(e => e > 0).length, lost: edges.filter(e => e < 0).length, tied: edges.filter(e => e === 0).length });
+const recordText = (edges) => { const t = record(edges); return edges.length ? `${t.won}–${t.lost}${t.tied ? `, ${t.tied} tied` : ""}` : "–"; };
+const counted = (xs) => xs.filter(x => x.counts);
+/* everyone who has scored a hole alongside Steven, most rounds first; names typed differently only
+   by capitals or spaces are one person, shown as last typed */
+function friendsOfMine() {
+  const seen = {};
+  state.rounds.filter(r => r.status === "done").sort((a, b) => (a.date || "").localeCompare(b.date || ""))
+    .forEach(r => r.players.forEach(p => { if (!sameName(p, ME)) seen[String(p).trim().toLowerCase()] = String(p).trim(); }));
+  return Object.keys(seen).map(k => ({ name: seen[k], rounds: roundsWith(seen[k]) })).filter(f => f.rounds.length)
+    .sort((a, b) => counted(b.rounds).length - counted(a.rounds).length || a.name.localeCompare(b.name));
+}
+const openRow = (attrs, label, sub, value) => `<li><button ${attrs}><span class="nm">${esc(label)}<span class="tiny">${sub}</span></span><span class="b">${value}</span>${icon("chevron", 16, 2)}</button></li>`;
+function vsListHTML() {
+  const friends = friendsOfMine();
+  return friends.length ? `<div class="card"><div class="cardhead"><span class="glabel">You vs</span><span class="tiny">Won–lost · tap to compare</span></div><ul class="openlist vslist">${friends.map(f => {
+    const n = counted(f.rounds).length;
+    return openRow(`data-act="vsopen" data-p="${esc(f.name)}"`, f.name, n ? plural(n, "round") + " together" : "No finished round together yet", recordText(counted(f.rounds).map(x => x.edge)));
+  }).join("")}</ul></div>` : "";
+}
+function viewVs(rounds) {
+  const friend = state.statsVs.name, who = esc(friend);
+  const labels = {};
+  rounds.forEach(x => { labels[courseKey(x.r)] = courseInfo(x.r.courseId, teeOf(x.r)).name + teeLabel(x.r); });
+  const keys = Object.keys(labels).sort((a, b) => labels[a].localeCompare(labels[b]));
+  // with one course there's nothing to pick; otherwise it opens on them all
+  const key = keys.length === 1 ? keys[0] : keys.indexOf(state.statsVs.key) >= 0 ? state.statsVs.key : null;
+  const here = key ? rounds.filter(x => courseKey(x.r) === key) : rounds, done = counted(here), rest = here.length - done.length;
+  const edges = done.map(x => x.edge), holes = record([].concat(...here.map(x => Object.keys(x.both).map(h => x.both[h].edge)))), m = edges.length ? mean(edges) : 0, won = record(edges);
+  const pick = (k, label) => `<button class="chip pick ${k === key ? "on" : ""}" data-act="vscourse" data-k="${esc(k || "")}" aria-pressed="${k === key}">${esc(label)}</button>`;
+  let html = pageHead("Stats · head to head", "You vs " + who,
+    `<button class="iconbtn" data-act="vsback" aria-label="Back to Stats" title="Back to Stats">${icon("close", 18, 1.8)}</button>`) + banner();
+  if (keys.length > 1) html += `<div class="row" style="margin-bottom:12px">${pick(null, "All courses")}${keys.map(k => pick(k, labels[k])).join("")}</div>`;
+  html += `<div class="tiles">
+    <div class="tile"><div class="v">${edges.length ? won.won + "–" + won.lost : "–"}</div><div class="k">Won–lost${won.tied ? `, <span class="nb">${won.tied} tied</span>` : ""}</div></div>
+    <div class="tile"><div class="v">${!edges.length ? "–" : Math.abs(m) < 0.05 ? "0" : Math.abs(m).toFixed(1)}</div><div class="k">Strokes ${Math.abs(m) < 0.05 ? "apart" : m > 0 ? "better" : "worse"} a round</div></div>
+    <div class="tile"><div class="v">${holes.won}–${holes.lost}</div><div class="k">Holes <span class="nb">won–lost</span></div></div>
+  </div>`;
+  if (rest) html += `<p class="tiny" style="padding:0 4px">${rest}${done.length ? " more" : ""} round${rest > 1 ? "s" : ""} one of you didn't finish count${rest > 1 ? "" : "s"} hole by hole.</p>`;
+  html += key ? vsHolesHTML(friend, key, here) : `<div class="card"><span class="glabel">By course</span><ul class="openlist vcourses">${keys.map(k => {
+    const xs = counted(rounds.filter(x => courseKey(x.r) === k));
+    return openRow(`data-act="vscourse" data-k="${esc(k)}"`, labels[k], xs.length ? plural(xs.length, "round") : "No finished round yet", recordText(xs.map(x => x.edge)));
+  }).join("")}</ul></div>`;
+  return html + `<div class="card"><span class="glabel">Rounds together</span><ul class="vrounds">${here.slice().reverse().map(x => {
+    const label = key ? nineLabel(x.r).replace(/^ · /, "") : labels[courseKey(x.r)] + nineLabel(x.r);
+    return `<li><span>${fmtDateTight(x.r.date)}</span><span>${label ? `<span class="tiny">${esc(label)}</span>` : ""}${x.counts ? `You <b>${x.mine}</b> · ${who} <b>${x.theirs}</b>` : "Not finished by both"}</span><span>${!x.counts ? "Not counted" : x.edge > 0 ? "Won by " + x.edge : x.edge < 0 ? "Lost by " + -x.edge : "Tied"}</span></li>`;
+  }).join("")}</ul></div>`;
+}
+/* one course: the holes each of them gains on, then every hole, Steven's best first */
+function vsHolesHTML(friend, key, rounds) {
+  const who = esc(friend), info = courseInfo(rounds[0].r.courseId, teeOf(rounds[0].r));
+  const rows = info.pars.map((_, h) => { const es = rounds.filter(x => x.both[h]).map(x => x.both[h].edge); return { h, n: es.length, edge: es.length ? mean(es) : null, rec: record(es) }; })
+    .sort((a, b) => (a.edge === null) - (b.edge === null) || b.edge - a.edge || a.h - b.h);
+  const mine = rows.filter(x => x.edge !== null && x.edge >= 0.05).slice(0, 3);
+  const theirs = rows.filter(x => x.edge !== null && x.edge <= -0.05).sort((a, b) => a.edge - b.edge || a.h - b.h).slice(0, 3);
+  const on = (xs) => `<b>hole${xs.length > 1 ? "s" : ""} ${listOf(xs.map(x => x.h + 1))}</b>`, total = (xs) => `<b>${Math.abs(sum(xs.map(x => x.edge))).toFixed(1)}</b>`;
+  const most = (xs) => `${on(xs)}: ${total(xs)} strokes a round${xs.length > 1 ? " between them" : ""}.`;
+  const say = mine.length ? [`You gain the most on ${most(mine)}`].concat(theirs.length ? [`${who} gets ${total(theirs)} back on ${on(theirs)}.`] : [])
+    : theirs.length ? [`${who} gains the most on ${most(theirs)}`] : [];
+  const top = Math.max(0.05, ...rows.filter(x => x.edge !== null).map(x => Math.abs(x.edge)));
+  const shown = (v) => (v === null ? "–" : Math.abs(v) < 0.05 ? "0" : fmtAvg(v));
+  return `${say.length ? `<div class="card insight">${say.map(s => `<p>${s}</p>`).join("")}</div>` : ""}
+    <div class="card"><div class="cardhead"><span class="glabel">Hole by hole</span><span class="tiny">Strokes a round</span></div>
+    <div class="vsends" aria-hidden="true"><span>← ${who} better</span><span>You better →</span></div>
+    ${rows.map(x => `<button class="hbrow vsrow" data-act="holecard" data-h="${x.h}" data-vs="${esc(key)}" aria-label="Hole ${x.h + 1}, ${x.edge === null ? "not played together" : `${shown(x.edge)} strokes, won ${x.rec.won}, lost ${x.rec.lost}, tied ${x.rec.tied}`}">
+      <span class="hn">${x.h + 1}</span>
+      <span class="hbar" style="--par:50%">${x.edge === null || Math.abs(x.edge) < 0.05 ? "" : `<i class="${x.edge > 0 ? "you" : "them"}" style="width:${(Math.abs(x.edge) / top * 50).toFixed(1)}%"></i>`}</span>
+      <span class="av">${shown(x.edge)}</span><span class="lt">${x.n ? x.rec.won + "–" + x.rec.lost : ""}</span></button>`).join("")}
+    <p class="tiny hbnote">Your best holes against ${who} first, with holes won–lost at the end. Tap a hole to see every time you both played it.</p></div>`;
+}
+/* both of them on one hole over time; where they tie, the two dots sit one above the other */
+function vsDotsSVG(xs, h, par) {
+  const ps = xs.slice(-15).map(x => x.both[h]), W = 320, H = 132, L = 30, R = 12, T = 14, B = 24;
+  const all = ps.map(p => p.mine).concat(ps.map(p => p.theirs)), lo = Math.min(par - 1, ...all), hi = Math.max(par + 1, ...all);
+  const x = (i) => L + 8 + (W - L - R - 16) * i / (ps.length - 1), y = (v) => T + (H - T - B) * (hi - v) / (hi - lo), step = hi - lo > 6 ? 2 : 1;
+  const at = { me: (p) => y(p.mine) - (p.edge ? 0 : 4), them: (p) => y(p.theirs) + (p.edge ? 0 : 4) };
+  let rules = "";
+  for (let v = lo; v <= hi; v++) {
+    if (v !== par && (v - par) % step) continue;
+    rules += `<line class="${v === par ? "zero" : "grid"}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v === par ? "Par" : v}</text>`;
+  }
+  const draw = (k, r) => `<path class="${k}" d="${ps.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + at[k](p).toFixed(1)).join("")}"/>${ps.map((p, i) => `<circle class="${k}" cx="${x(i).toFixed(1)}" cy="${at[k](p).toFixed(1)}" r="${r}"/>`).join("")}`;
+  const days = xs.slice(-15).map(q => q.r.date);
+  return `<svg class="hdots" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your scores and theirs on this hole, oldest to newest; the list below has each one">${rules}${draw("them", 5.5)}${draw("me", 6)}
+    <text x="${L}" y="${H - 4}">${fmtDate(days[0])}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${fmtDate(days[days.length - 1])}</text></svg>`;
+}
+function holeVsCardHTML(h) {
+  const friend = modalHole.vs, who = esc(friend), { courseId, tee } = modalHole, info = courseInfo(courseId, tee);
+  const xs = roundsWith(friend).filter(x => x.r.courseId === courseId && teeOf(x.r) === tee && x.both[h]);
+  const ps = xs.map(x => x.both[h]), rec = record(ps.map(p => p.edge));
+  const nums = ps.length ? [["You", mean(ps.map(p => p.mine)).toFixed(1)], [who, mean(ps.map(p => p.theirs)).toFixed(1)], ["Won–lost", rec.won + "–" + rec.lost], ["Tied", rec.tied]] : [];
+  const score = (s, par) => markHTML({ score: s, toPar: s - par });
+  return `<div class="hh">
+    <span class="over">${esc(info.name)}${tee ? " · " + TEES[tee] : ""} · you vs ${who}</span>
+    <h3>Hole ${h + 1} <span class="tiny">par ${info.pars[h]}</span></h3>
+    ${!ps.length ? `<p class="sub">You haven't both played this one yet.</p>` : `
+    <div class="hh4">${nums.map(([k, v]) => `<span><b>${v}</b>${k}</span>`).join("")}</div>
+    ${ps.length > 1 ? `<span class="glabel">Scores over time</span><p class="vskey"><span><i></i>You</span><span class="them"><i></i>${who}</span></p>${vsDotsSVG(xs, h, info.pars[h])}` : ""}
+    <span class="glabel">Every time</span>
+    <ul class="hlist two"><li class="hd"><span></span><span>You</span><span>${who}</span><span></span></li>${xs.slice().reverse().map(x => { const p = x.both[h]; return `<li><span>${fmtDateTight(x.r.date)}</span>${score(p.mine, p.par)}${score(p.theirs, p.par)}<span>${p.edge > 0 ? "You" : p.edge < 0 ? who : "Tied"}</span></li>`; }).join("")}</ul>`}
+    ${holeNavHTML(info.pars.map((_, i) => i), h)}
+  </div>`;
+}
+/* during a round: how Steven has done on this hole against each partner he's played it with */
+function vsPartnersHTML(r, h) {
+  return r.players.filter((p, i) => i !== meIndex(r)).map(p => {
+    const es = roundsWith(p).filter(x => courseKey(x.r) === courseKey(r) && x.both[h]).map(x => x.both[h].edge), t = record(es);
+    return es.length ? `<p class="vsline">Against ${esc(p)} here: won <b>${t.won}</b>, lost <b>${t.lost}</b>, tied <b>${t.tied}</b>.</p>` : "";
+  }).join("");
 }
 function yTicks(min, max) {
   // integer ticks, at most 5, always including 0 when in range
@@ -3058,7 +3229,7 @@ document.addEventListener("click", (e) => {
   switch (act) {
     case "tab": {
       const to = el.getAttribute("data-tab");
-      if (to === "stats" && state.tab === "stats" && state.statsCourse) { state.statsCourse = null; $("#main").scrollTop = 0; }
+      if (to === "stats" && state.tab === "stats" && (state.statsCourse || state.statsVs)) { state.statsCourse = state.statsVs = null; $("#main").scrollTop = 0; }
       state.tab = to;
       render();
       break;
@@ -3214,13 +3385,17 @@ document.addEventListener("click", (e) => {
     }
     case "statsplayer": state.statsPlayer = el.getAttribute("data-p"); render(); break;
     case "statscourse": state.statsCourse = { id, tee: el.getAttribute("data-tee") || null, view: "rounds" }; render(); $("#main").scrollTop = 0; break;
+    case "vsopen": state.statsVs = { name: el.getAttribute("data-p"), key: null }; render(); $("#main").scrollTop = 0; break;
+    case "vsback": state.statsVs = null; render(); $("#main").scrollTop = 0; break;
+    case "vscourse": state.statsVs.key = el.getAttribute("data-k") || null; render(); $("#main").scrollTop = 0; break;
     case "statsback": state.statsCourse = null; render(); $("#main").scrollTop = 0; break;
     case "statstee": state.statsCourse.tee = el.getAttribute("data-tee"); render(); break;
     case "holeview": state.statsCourse.view = el.getAttribute("data-v"); render(); break;
     case "holecard": {
       // from the scorecard or Stats; the card's own buttons step within what it already shows
-      const round = el.getAttribute("data-round"), sc = state.statsCourse;
+      const round = el.getAttribute("data-round"), vs = el.getAttribute("data-vs"), sc = state.statsCourse;
       if (round) modalHole = { round };
+      else if (vs) { const i = vs.lastIndexOf("|"); modalHole = { courseId: vs.slice(0, i), tee: vs.slice(i + 1) || null, vs: state.statsVs.name }; }
       else if (!el.closest("#modal")) modalHole = { courseId: sc.id, tee: sc.tee, name: state.statsPlayer };
       openHoleCard(+el.getAttribute("data-h"));
       break;

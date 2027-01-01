@@ -52,6 +52,19 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **You vs a friend** (an idea of Claude's that Steve chose from a mock-up, built 2027-01-01).
+  - On Steven's own Stats page, under Your courses, You vs lists everyone he's played with, with his
+    record against each. Tapping one opens them on every course: won and lost, strokes better or worse
+    a round, holes won and lost, the record by course, and every round together.
+  - On one course: the holes each of them gains on, then every hole with strokes gained or lost as a
+    bar from the middle, Steven's best first, and holes won and lost. Tapping a hole shows both of
+    their scores on it, every time they both played it.
+  - During a round, a hole's card adds a line for each partner he has history with there: "Against
+    Pat here: won 1, lost 0, tied 4."
+  - Only rounds they were both in count. The record counts rounds both finished, 9s included; hole by
+    hole counts every hole they both scored. Short and long tees stay apart.
+  - Friends are found by name until the roster (slice 2). Names that differ only by capitals or
+    spaces are one person; "Pat" and "Patrick" are two.
 - **Course stats and hole history** (asked for by Steve, built 2026-12-31).
   - On Stats, Course bests became Your courses: each course and its tees, with rounds, average and
     best. Tapping one opens that course, for whichever player is picked. A course with no full round

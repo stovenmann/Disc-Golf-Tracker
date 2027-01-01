@@ -94,13 +94,13 @@ The checks need only Python 3 and a browser.
 
 ```
 python test/make_harness.py
-python -m http.server 8766 --bind 127.0.0.1 --directory test
+python test/serve.py
 ```
 
 Then open http://127.0.0.1:8766/tests.html in a browser tab you can see: background tabs slow
-timers and throw the checks off. All 97 should pass:
+timers and throw the checks off. All 103 should pass:
 - 13 check the Cloudflare Worker (`worker/index.js`) that serves the app (see `CLOUDFLARE.md`);
-- 84 check the app itself.
+- 90 check the app itself.
 
 Add `?only=<words>` to run some of them, for example `?only=Worker`.
 
@@ -115,7 +115,7 @@ the real site before relying on them on the course.
 
 To try the app by hand against made-up data, open `harness.html?seed=<name>`. The seeds are
 `empty`, `maps`, `midround`, `four`, `six`, `sixmid`, `partial`, `bag`, `eighteen`, `backnine`,
-`ninestats`, `throws`, `history`, `tees` and `deep`. `four` and `sixmid` are
+`ninestats`, `throws`, `history`, `tees`, `deep` and `versus`. `four` and `sixmid` are
 rounds in progress for the standings: four players with a tie, and six, more than fit across a phone.
 `bag` is a made-up bag of ten discs for My Bag, two of them on the shelf. `eighteen` adds an 18-hole
 course, Oak Bend; `backnine` is a back 9 in progress there; `ninestats` has 18s, a front 9, a back 9
@@ -126,7 +126,8 @@ strokes, one ace with a disc deleted from the bag since), rounds that mustn't co
 there under way. `tees` is Oak Bend with short and long tees: a finished round from before the split, one
 Short, one Long, and a Long round under way. `deep` is for course stats: nine rounds on Oak Bend from
 Short (one a front 9, one given up early), one from Long, one on Maple Hollow given up early, two of
-them with Pat, and a round under way. Options:
+them with Pat, and a round under way. `versus` is Steven against Pat: full rounds from both tees, a back
+9, one Pat didn't finish, nine holes with Robin too, and a round under way with both. Options:
 - `&fail=1` makes every save fail;
 - `&offline=1` makes everything fail;
 - `&signedout=401` or `&signedout=redirect` acts as if the sign-in had run out;

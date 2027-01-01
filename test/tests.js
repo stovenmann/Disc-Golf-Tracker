@@ -1450,6 +1450,113 @@ check("A course with no full round still opens, hole by hole", async () => {
   expectTrue("an empty hole says so", /Not played yet/.test(a.$("#modal").textContent));
 });
 
+/* ---------- 18. Steven against a friend ---------- */
+const vsRows = (a) => a.$$(".vslist li").map((li) => [li.querySelector(".nm").firstChild.textContent, text(li.querySelector(".nm .tiny")), text(li.querySelector(".b"))]);
+const openVs = (a, name) => {
+  if (a.$('[data-act="exitround"]')) a.click('[data-act="exitround"]');
+  a.click('[data-act="tab"][data-tab="stats"]');
+  const row = a.$$('.vslist [data-act="vsopen"]').find((b) => b.querySelector(".nm").firstChild.textContent === name);
+  if (!row) throw new Error("nobody called " + name + " in You vs");
+  row.click();
+};
+const vsCourse = (a, label) => a.$$('[data-act="vscourse"]').find((b) => text(b) === label).click();
+const vsHoles = (a) => a.$$(".vsrow[data-h]").map((b) => [Number(b.getAttribute("data-h")) + 1, text(b.querySelector(".av")), text(b.querySelector(".lt"))]);
+const vsRounds = (a) => a.$$(".vrounds li").map((li) => [...li.children].slice(1).map(text));
+
+check("Stats lists who Steven has played with and his record against each", async () => {
+  const a = await openApp("seed=versus");
+  a.click('[data-act="exitround"]');
+  a.click('[data-act="tab"][data-tab="stats"]');
+  expect("friends", vsRows(a), [["Pat", "7 rounds together", "3–3, 1 tied"], ["Robin", "1 round together", "0–1"]]);
+  a.click('[data-act="statsplayer"][data-p="Pat"]');
+  expect("only on Steven's own page", a.$$(".vslist").length, 0);
+});
+
+check("You vs a friend opens on every course, then one course at a time", async () => {
+  const a = await openApp("seed=versus");
+  openVs(a, "Pat");
+  expect("title", a.$(".phead h1").textContent, "You vs Pat");
+  expect("courses", a.$$('[data-act="vscourse"].chip').map(text), ["All courses", "Maple Hollow", "Oak Bend · Long", "Oak Bend · Short"]);
+  expect("all courses to begin with", text(a.$('.chip[data-act="vscourse"][aria-pressed="true"]')), "All courses");
+  expect("totals", statTiles(a), ["Won–lost, 1 tied 3–3", "Strokes better a round 0.1", "Holes won–lost 12–10"]);
+  expect("by course", a.$$(".vcourses li").map(text), ["Maple Hollow1 round1–0", "Oak Bend · Long1 round0–1", "Oak Bend · Short5 rounds2–2, 1 tied"]);
+  expect("rounds, newest first", vsRounds(a), [
+    ["Oak Bend · ShortNot finished by both", "Not counted"],
+    ["Maple HollowYou 27 · Pat 28", "Won by 1"],
+    ["Oak Bend · LongYou 63 · Pat 62", "Lost by 1"],
+    ["Oak Bend · Short · Back 9You 32 · Pat 30", "Lost by 2"],
+    ["Oak Bend · ShortYou 60 · Pat 60", "Tied"],
+    ["Oak Bend · ShortYou 59 · Pat 62", "Won by 3"],
+    ["Oak Bend · ShortYou 62 · Pat 63", "Won by 1"],
+    ["Oak Bend · ShortYou 62 · Pat 61", "Lost by 1"],
+  ]);
+  a.$$(".vcourses button").find((b) => /Long/.test(b.textContent)).click();
+  expect("a course from the list", text(a.$('.chip[data-act="vscourse"][aria-pressed="true"]')), "Oak Bend · Long");
+  expect("its totals", statTiles(a), ["Won–lost 0–1", "Strokes worse a round 1.0", "Holes won–lost 0–1"]);
+  a.click('[data-act="vsback"]');
+  expect("back to Stats", vsRows(a).length, 2);
+});
+
+check("On one course it shows the holes each of you gains on", async () => {
+  const a = await openApp("seed=versus");
+  openVs(a, "Pat");
+  vsCourse(a, "Oak Bend · Short");
+  expect("totals", statTiles(a), ["Won–lost, 1 tied 2–2", "Strokes better a round 0.2", "Holes won–lost 11–9"]);
+  expectTrue("says a round wasn't finished", /1 more round one of you didn't finish counts hole by hole/.test(a.$("main").textContent));
+  expect("summary", sayings(a), ["You gain the most on holes 2, 8 and 1: 1.7 strokes a round between them.", "Pat gets 2.0 back on holes 10, 5 and 15."]);
+  const rows = vsHoles(a);
+  expect("Steven's best holes first", rows.slice(0, 6), [[2, "+0.8", "4–0"], [8, "+0.5", "2–0"], [1, "+0.4", "2–0"], [9, "+0.3", "1–0"], [3, "+0.2", "1–0"], [12, "+0.2", "1–0"]]);
+  expect("level holes between", rows.slice(6, 15).map((r) => r.slice(0, 2)), [4, 6, 7, 11, 13, 14, 16, 17, 18].map((h) => [h, "0"]));
+  expect("Pat's best last", rows.slice(15), [[15, "−0.2", "0–1"], [5, "−0.8", "0–4"], [10, "−1.0", "0–4"]]);
+  const bar = (h) => a.$('.vsrow[data-h="' + (h - 1) + '"] .hbar i').getBoundingClientRect(), mid = bar(2).left;
+  expectTrue("yours run right, Pat's left, from one line", Math.abs(bar(10).right - mid) < 1 && Math.abs(bar(5).right - mid) < 1);
+  expectTrue("to one scale", Math.abs(bar(2).width / bar(10).width - 0.8) < 0.03);
+  expect("rounds there, no course named again", vsRounds(a)[1], ["Back 9You 32 · Pat 30", "Lost by 2"]);
+});
+
+check("A hole against a friend shows both of you, every time", async () => {
+  const a = await openApp("seed=versus");
+  openVs(a, "Pat");
+  vsCourse(a, "Oak Bend · Short");
+  a.click('.vsrow[data-h="9"]');
+  expect("heading", [text(a.$("#modal .over")), text(a.$("#modal h3"))], ["Oak Bend · Short · you vs Pat", "Hole 10 par 3"]);
+  expect("numbers", cardNums(a), ["You 4.0", "Pat 3.0", "Won–lost 0–4", "Tied 1"]);
+  expect("both lines", [a.$$("#modal .hdots circle.me").length, a.$$("#modal .hdots circle.them").length], [5, 5]);
+  expect("who is who", a.$$("#modal .vskey span").map(text), ["You", "Pat"]);
+  const list = a.$$("#modal .hlist li").map((li) => [...li.children].slice(1).map(text));
+  expect("every time, newest first", list, [["You", "Pat", ""], ["4", "3", "Pat"], ["3", "3", "Tied"], ["4", "3", "Pat"], ["5", "3", "Pat"], ["4", "3", "Pat"]]);
+  a.click('#modal [data-act="holecard"][data-h="8"]');
+  expect("stepping keeps you both", [text(a.$("#modal h3")), cardNums(a)[3]], ["Hole 9 par 3", "Tied 3"]);
+});
+
+check("During a round, a hole's card says how Steven does there against his partners", async () => {
+  const a = await openApp("seed=versus");
+  a.click("#holememo");
+  expect("hole 3, and nobody he has no history with", a.$$("#modal .vsline").map(text), ["Against Pat here: won 1, lost 0, tied 4."]);
+  a.click('#modal [data-act="holecard"][data-h="3"]');
+  a.click('#modal [data-act="holecard"][data-h="4"]');
+  expect("hole 5", a.$$("#modal .vsline").map(text), ["Against Pat here: won 0, lost 4, tied 1."]);
+  a.click('#modal [data-act="closemodal"]');
+  openCourse(a, "Oak Bend · Short");
+  a.click('table.hg tr[data-h="4"]');
+  expect("not from Stats, where nobody is playing", a.$$("#modal .vsline").length, 0);
+});
+
+check("A friend's name typed differently is one friend, and is shown as text", async () => {
+  const a = await openApp("seed=versus");
+  a.click('[data-act="exitround"]');
+  a.js(`state.rounds.forEach(r => { r.players = r.players.map(p => (p === "Pat" ? (r.id === "r_v1" ? "pat " : r.id === "r_vpart" ? "Pat" : "Pat") : p === "Robin" ? "<b>Robin</b>" : p)); })`);
+  a.click('[data-act="tab"][data-tab="stats"]');
+  expect("friends", vsRows(a).map((r) => r.slice(0, 2)), [["Pat", "7 rounds together"], ["<b>Robin</b>", "1 round together"]]);
+  openVs(a, "<b>Robin</b>");
+  expect("title", a.$(".phead h1").textContent, "You vs <b>Robin</b>");
+  expect("no markup made from a name", a.$$("#main b").filter((b) => b.textContent === "Robin").length, 0);
+  expect("one course, so nothing to pick", a.$$('[data-act="vscourse"]').length, 0);
+  expect("straight to hole by hole", vsHoles(a).length, 9);
+  a.click('[data-act="tab"][data-tab="stats"]');
+  expect("tapping Stats again goes back", vsRows(a).length, 2);
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");

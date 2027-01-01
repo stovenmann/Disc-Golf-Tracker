@@ -271,6 +271,29 @@
         };
       })(),
     },
+    // Steven against Pat on Oak Bend: four full rounds from Short, a back 9, and one Pat stopped after
+    // 7 holes; one from Long; nine holes on Maple Hollow with Robin too; one Steven wasn't in; and the
+    // three of them two holes into a round from Short
+    versus: {
+      courses: { c_maple: maple, c_oak: Object.assign({}, oak, { longPars: OAK_LONG }) },
+      rounds: (() => {
+        // strokes against par by hole number, for the holes from..to; holes not named are par
+        const card = (over, from, to) => oakCard(Array.from({ length: 18 }, (_, h) => (h + 1 >= (from || 1) && h + 1 <= (to || 18) ? over[h + 1] || 0 : null)));
+        const rd = (days, cards, more) => onOak(Object.assign({ tee: "short", players: ["Steven", "Pat"], scores: cards, status: "done", date: iso(days), createdAt: iso(days) }, more));
+        return {
+          r_v1: rd(60, { 0: card({ 1: 1, 5: 1, 10: 1 }), 1: card({ 1: 1, 2: 1 }) }),
+          r_v2: rd(50, { 0: card({ 1: 1, 2: 1, 8: 1, 12: 1 }), 1: card({ 5: 1, 10: 2 }) }, { players: ["Pat", "Steven"] }),
+          r_v3: rd(40, { 0: card({ 3: -1, 10: 1 }), 1: card({ 2: 1, 8: 1, 9: 1 }) }),
+          r_v4: rd(30, { 0: card({ 5: 1 }), 1: card({ 1: 1 }) }),
+          r_vback: rd(20, { 0: card({ 10: 1, 15: 1 }, 10), 1: card({}, 10) }, { nine: "back" }),
+          r_vlong: rd(15, { 0: OAK_LONG.map((p, h) => (h === 2 ? p + 1 : p)), 1: OAK_LONG.slice() }, { tee: "long", pars: OAK_LONG.slice() }),
+          r_vmaple: roundOn({ players: ["Steven", "Pat", "Robin"], scores: { 0: nine(3), 1: [4].concat(Array(8).fill(3)), 2: [2].concat(Array(8).fill(3)) }, status: "done", date: iso(12), createdAt: iso(12) }),
+          r_vpart: rd(10, { 0: card({ 10: 1 }), 1: card({ 2: 1, 5: -1 }, 1, 7) }),
+          r_vothers: rd(5, { 0: card({}), 1: card({ 1: 3 }) }, { players: ["Pat", "Robin"] }),
+          r_vlive: rd(0, { 0: card({}, 1, 2), 1: card({}, 1, 2), 2: card({}, 1, 2) }, { players: ["Steven", "Pat", "Robin"], status: "active" }),
+        };
+      })(),
+    },
     // a made-up bag: ten discs, two on the shelf, two putters at the same spot on the chart
     bag: { discs: bagOf() },
     // one full round at +5 and one round finished early after 3 holes at -2
