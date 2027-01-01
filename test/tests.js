@@ -817,7 +817,7 @@ check("Five tabs fit across a phone, and Bag opens My Bag", async () => {
 const strip = (a) => a.$$(".holestrip button").map((b) => b.textContent);
 const statTiles = (a) => a.$$(".tile").map((t) => t.querySelector(".k").textContent + " " + t.querySelector(".v").textContent);
 // each course best as "name | score": the two sit side by side with no space between them
-const bests = (a) => a.$$(".bestlist li").map((li) => li.firstElementChild.textContent + " | " + li.querySelector(".b").textContent.replace(/\s+/g, " ").trim());
+const bests = (a) => a.$$(".bestlist li").map((li) => li.querySelector(".nm").firstChild.textContent + " | " + li.querySelector(".b").textContent.replace(/\s+/g, " ").trim());
 
 check("On an 18-hole course a front or back 9 can be picked at tee-off", async () => {
   const a = await openApp("seed=eighteen");
@@ -1260,6 +1260,179 @@ check("Going back to one set of pars leaves a Long round marked Long", async () 
   a.click('[data-act="tab"][data-tab="history"]');
   const cards = a.$$("#main .card").map(text);
   expect("Long, then the two short rounds unmarked", cards.map((c) => (/Long/.test(c) ? "Long" : /Short/.test(c) ? "Short" : "-")), ["Long", "-", "-"]);
+});
+
+/* ---------- 17. course stats and the hole card ---------- */
+const courseRows = (a) => a.$$(".bestlist li").map((li) => [li.querySelector(".nm").firstChild.textContent, text(li.querySelector(".nm .tiny")), text(li.querySelector(".b"))]);
+const openCourse = (a, name) => {
+  if (a.$('[data-act="exitround"]')) a.click('[data-act="exitround"]');
+  a.click('[data-act="tab"][data-tab="stats"]');
+  const row = a.$$('.bestlist [data-act="statscourse"]').find((b) => b.querySelector(".nm").firstChild.textContent === name);
+  if (!row) throw new Error("no course called " + name + " in Stats");
+  row.click();
+};
+const holeView = (a, v) => a.click('[data-act="holeview"][data-v="' + v + '"]');
+const gridRow = (a, hole) => [...a.$('table.hg tr[data-h="' + (hole - 1) + '"]').querySelectorAll("td")].map(text);
+const barRows = (a) => a.$$(".hbrow[data-h]").map((b) => [Number(b.getAttribute("data-h")) + 1, text(b.querySelector(".av")), b.querySelector(".lt") ? text(b.querySelector(".lt")).replace(/^[↓↑] /, "") : null]);
+const sayings = (a) => a.$$(".insight p").map(text);
+const cardNums = (a) => a.$$("#modal .hh4 > span").map((s) => s.lastChild.textContent + " " + s.querySelector("b").textContent);
+const teeList = (a) => a.$$("#modal .tlist li").map(text);
+const plays = (a) => a.$$("#modal .hlist li").map((li) => text(li.querySelector(".mark")) + (li.querySelector(".hd") ? " " + text(li.querySelector(".hd")) : ""));
+
+check("Stats lists each course and its tees, and opens one", async () => {
+  const a = await openApp("seed=deep");
+  a.click('[data-act="exitround"]');
+  a.click('[data-act="tab"][data-tab="stats"]');
+  expect("courses", courseRows(a), [
+    ["Oak Bend · Long", "1 round · average +2.0", "64 (+2)"],
+    ["Oak Bend · Short", "7 rounds · average +2.7", "59 (E)"],
+    ["Maple Hollow", "No full round yet", "–"],
+  ]);
+  openCourse(a, "Oak Bend · Short");
+  expect("title", a.$(".phead h1").textContent, "Oak Bend");
+  expect("tees on offer", a.$$('[data-act="statstee"]').map(text), ["Short", "Long"]);
+  expect("tees shown", text(a.$('[data-act="statstee"][aria-pressed="true"]')), "Short");
+  const tiles = statTiles(a);
+  expect("rounds and average", [tiles[0], tiles[2]], ["Rounds 7", "Average +2.7"]);
+  expectTrue("best, with its date, got " + tiles[1], /^Best · [A-Z][a-z]{2} \d+ E$/.test(tiles[1]));
+  expect("trend for this course only", a.$$("#chartwrap .pt").length, 7);
+  expectTrue("says what else counts", /2 more rounds that weren't a full 18 count hole by hole/.test(a.$("main").textContent));
+  a.click('[data-act="statstee"][data-tee="long"]');
+  expect("from Long", [statTiles(a)[0], statTiles(a)[2]], ["Rounds 1", "Average +2.0"]);
+  a.click('[data-act="statsback"]');
+  expect("back to all courses", a.$$(".bestlist li").length, 3);
+});
+
+check("A course opens on every round's score on each hole", async () => {
+  const a = await openApp("seed=deep");
+  openCourse(a, "Oak Bend · Short");
+  expect("views, in order", a.$$('[data-act="holeview"]').map(text), ["Every round", "Averages"]);
+  expect("view to begin with", text(a.$('[data-act="holeview"][aria-pressed="true"]')), "Every round");
+  expect("a row for each hole", a.$$("table.hg tr[data-h]").length, 18);
+  expect("hole 5: seven rounds, the front 9 and the one given up, then the average", gridRow(a, 5), ["5", "5", "4", "5", "4", "3", "4", "3", "4", "3", "+0.9"]);
+  expect("hole 10 wasn't played in the last two", gridRow(a, 10), ["10", "4", "4", "4", "4", "4", "4", "4", "–", "–", "+1.0"]);
+  expect("each full round's total", [...a.$("table.hg tr.tot").querySelectorAll("td")].map(text), ["Total", "+6", "+3", "+5", "+3", "E", "+2", "E", "–", "–", "+2.7"]);
+  const wrap = a.$(".gridwrap"), box = () => wrap.getBoundingClientRect();
+  const edge = () => { const c = a.$('table.hg tr[data-h="4"]').children; return [c[0].getBoundingClientRect().left - box().left, box().right - c[c.length - 1].getBoundingClientRect().right]; };
+  expectTrue("more rounds than fit, so it scrolls", wrap.scrollWidth > wrap.clientWidth + 1);
+  expectTrue("it starts at the newest", wrap.scrollLeft >= wrap.scrollWidth - wrap.clientWidth - 1);
+  expectTrue("hole and average stay in view at the newest end", edge().every((d) => Math.abs(d) < 1.5));
+  wrap.scrollLeft = 0;
+  expectTrue("and at the oldest", edge().every((d) => Math.abs(d) < 1.5));
+  expectTrue("the page itself doesn't scroll sideways", a.$("main").scrollWidth <= a.$("main").clientWidth + 1);
+});
+
+check("Averages list the hardest hole first, with bars from par and how it's going lately", async () => {
+  const a = await openApp("seed=deep");
+  openCourse(a, "Oak Bend · Short");
+  holeView(a, "avg");
+  const rows = barRows(a);
+  expect("hardest first", rows.map((r) => r[0]), [10, 5, 15, 1, 2, 12, 17, 4, 6, 7, 8, 9, 11, 13, 14, 18, 16, 3]);
+  expect("the seven over par", rows.slice(0, 7), [[10, "+1.0", "same"], [5, "+0.9", "better"], [15, "+0.4", "better"], [1, "+0.3", "better"], [2, "+0.2", "same"], [12, "+0.1", "same"], [17, "+0.1", "worse"]]);
+  expect("level, then under", [rows[7], rows[16], rows[17]], [[4, "E", "same"], [16, "−0.1", "same"], [3, "−0.3", "same"]]);
+  const bar = (hole) => a.$('.hbrow[data-h="' + (hole - 1) + '"] .hbar i').getBoundingClientRect();
+  expectTrue("over par runs right from the line, under par left of it", Math.abs(bar(10).left - bar(3).right) < 1 && Math.abs(bar(5).left - bar(10).left) < 1);
+  expectTrue("lengths follow the averages", bar(10).width > bar(5).width && bar(5).width > bar(15).width * 1.8 && bar(3).width > bar(16).width);
+  expectTrue("no bar at par", !a.$('.hbrow[data-h="3"] .hbar i'));
+  a.click('[data-act="tab"][data-tab="bag"]');
+  a.click('[data-act="tab"][data-tab="stats"]');
+  expect("still here after another tab", [a.$(".phead h1").textContent, barRows(a).length], ["Oak Bend", 18]);
+  a.click('[data-act="tab"][data-tab="stats"]');
+  expect("tapping Stats again goes back to all courses", a.$$(".bestlist li").length, 3);
+});
+
+check("Better or worse lately waits for six rounds on a hole", async () => {
+  const a = await openApp("seed=empty");
+  const late = (list) => a.js("lately(" + JSON.stringify(list) + ")");
+  expect("five rounds", late([1, 1, 0, 0, 0]), "");
+  expect("six: last three better", late([1, 1, 1, 0, 0, 0]), "better");
+  expect("six: last three worse", late([0, 0, 0, 0, 1, 0]), "worse");
+  expect("a small change is the same", late([0, 1, 0, 0, 0, 0, 0, 1, 0]), "same");
+});
+
+check("A course's summary says where the strokes go", async () => {
+  const a = await openApp("seed=deep");
+  openCourse(a, "Oak Bend · Short");
+  expect("summary", sayings(a), [
+    "Holes 10, 5 and 15 cost you the most: 2.3 strokes over par a round between them.",
+    "Front 9 averages +1.1, back 9 +1.6.",
+    "Your last 3 full rounds average 3.6 better than the ones before.",
+    "Your best score on every hole adds up to 58 (−1).",
+  ]);
+  a.click('[data-act="statstee"][data-tee="long"]');
+  expect("with one round, only what one round can say", sayings(a), ["Hole 5 costs you the most: 2.0 strokes over par a round.", "Front 9 averages +2.0, back 9 E."]);
+});
+
+check("A hole's card shows every score on it, results by tee disc, and steps hole to hole", async () => {
+  const a = await openApp("seed=deep");
+  openCourse(a, "Oak Bend · Short");
+  a.click('table.hg tr[data-h="4"]');
+  expect("heading", [text(a.$("#modal .over")), text(a.$("#modal h3"))], ["Oak Bend · Short", "Hole 5 par 3"]);
+  expect("numbers", cardNums(a), ["Average 3.9", "Best 3", "Last 3 3.3", "Rounds 9"]);
+  expect("a dot for each round", a.$$("#modal .hdots circle").length, 9);
+  expect("off the tee", teeList(a), ["Volt ×3, averaging 3.3", "Heat ×1, averaging 4.0"]);
+  expect("every round, newest first", plays(a), ["3", "4", "3 Volt → Truth → Judge", "4 Heat → Hex → Judge · +1 without a disc", "3 Volt → Truth → Judge", "4 Volt → Truth → Judge → Judge", "5", "4", "5"]);
+  expect("no pace outside a round", a.$$("#modal .pace").length, 0);
+  a.click('#modal [data-act="holecard"][data-h="5"]');
+  expect("next hole", text(a.$("#modal h3")), "Hole 6 par 3");
+  a.click('#modal [data-act="holecard"][data-h="4"]');
+  a.click('#modal [data-act="holecard"][data-h="3"]');
+  expect("and back", text(a.$("#modal h3")), "Hole 4 par 3");
+  a.click('#modal [data-act="closemodal"]');
+  holeView(a, "avg");
+  a.click('.hbrow[data-h="17"]');
+  expect("from Averages too", text(a.$("#modal h3")), "Hole 18 par 3");
+  expect("nothing after the last hole", a.$$('#modal [data-act="holecard"]').map(text), ["‹ Hole 17"]);
+});
+
+check("During a round, You here opens the hole's history and closes back to the score", async () => {
+  const a = await openApp("seed=deep");
+  expect("on hole 3", [a.holeShown(), memo(a)], ["Hole 3", "You here · avg 3.7 · best 3 · 9 rounds"]);
+  a.click("#holememo");
+  expect("heading", text(a.$("#modal h3")), "Hole 3 par 4");
+  expect("pace", text(a.$("#modal .pace")), "Thru 2 you're +1. You're usually +0.6 by now.");
+  const sheet = a.$("#modal .sheet"), nav = () => a.$("#modal .hhnav").getBoundingClientRect();
+  expectTrue("the history is longer than the screen", sheet.scrollHeight > sheet.clientHeight + 20);
+  expectTrue("its buttons sit at the very bottom, nothing under them", Math.abs(nav().bottom - sheet.getBoundingClientRect().bottom) < 1);
+  sheet.scrollTop = sheet.scrollHeight;
+  expectTrue("scrolled to the end too", Math.abs(nav().bottom - sheet.getBoundingClientRect().bottom) < 1);
+  expectTrue("and the last round clears them", a.$("#modal .hlist li:last-child").getBoundingClientRect().bottom <= nav().top + 1);
+  a.click('#modal [data-act="holecard"][data-h="3"]');
+  a.click('#modal [data-act="holecard"][data-h="4"]');
+  expect("looking ahead to hole 5", [text(a.$("#modal h3")), cardNums(a)[0]], ["Hole 5 par 3", "Average 3.9"]);
+  a.click('#modal [data-act="closemodal"]');
+  expect("the scorecard hasn't moved", [a.holeShown(), a.$("#sv-0").firstChild.textContent], ["Hole 3", "·"]);
+  a.click(plus(0));
+  a.click("#holememo");
+  expect("pace follows the score", text(a.$("#modal .pace")), "Thru 3 you're +1. You're usually +0.2 by now.");
+  expect("the round being played isn't in the history", cardNums(a).pop(), "Rounds 9");
+});
+
+check("A playing partner's course stats are theirs, with no discs", async () => {
+  const a = await openApp("seed=deep");
+  a.click('[data-act="exitround"]');
+  a.click('[data-act="tab"][data-tab="stats"]');
+  a.click('[data-act="statsplayer"][data-p="Pat"]');
+  openCourse(a, "Oak Bend · Short");
+  expect("whose", a.$(".phead .over").textContent, "Stats · Pat");
+  expect("no Long round, so no tees to switch", a.$$('[data-act="statstee"]').length, 0);
+  expect("summary", sayings(a), ["Hole 5 costs Pat the most: 1.0 strokes over par a round.", "Front 9 averages +1.0, back 9 E.", "Pat's best score on every hole adds up to 59 (E)."]);
+  a.click('table.hg tr[data-h="4"]');
+  expect("numbers", cardNums(a), ["Average 4.0", "Best 3", "Rounds 2"]);
+  expect("scores only", [plays(a), teeList(a)], [["5", "3"], []]);
+});
+
+check("A course with no full round still opens, hole by hole", async () => {
+  const a = await openApp("seed=deep");
+  openCourse(a, "Maple Hollow");
+  expect("tiles", statTiles(a), ["Rounds 0", "Best –", "Average –"]);
+  expect("hole 2", gridRow(a, 2), ["2", "4", "+1.0"]);
+  expect("a hole never played", gridRow(a, 3), ["3", "–", "–"]);
+  holeView(a, "avg");
+  expect("unplayed holes go last", barRows(a).map((r) => r[0]), [2, 1, 3, 4, 5, 6, 7, 8, 9]);
+  expectTrue("says when better or worse starts to show, got " + text(a.$(".hbnote")), /once you've played a hole 6 times/.test(a.$(".hbnote").textContent));
+  a.click('.hbrow[data-h="2"]');
+  expectTrue("an empty hole says so", /Not played yet/.test(a.$("#modal").textContent));
 });
 
 /* ---------- runner ---------- */

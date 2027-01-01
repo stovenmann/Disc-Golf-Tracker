@@ -244,6 +244,33 @@
         }),
       },
     },
+    // a deeper history for course stats. Steven on Oak Bend from Short: seven full rounds, a front 9 and
+    // one given up after 5 holes; one from Long; a round with no full 18 on Maple Hollow; and a round
+    // from Short under way, two holes in. Pat played two of them.
+    deep: {
+      courses: { c_maple: maple, c_oak: Object.assign({}, oak, { longPars: OAK_LONG }) },
+      discs: bagOf(),
+      rounds: (() => {
+        const d = (id, mold) => ({ id: "d_" + id, mold });
+        // strokes against par by hole number; holes not named are par
+        const card = (over, n) => oakCard(Array.from({ length: 18 }, (_, h) => (h < (n || 18) ? over[h + 1] || 0 : null)));
+        const short = (days, over, more) => onOak(Object.assign({ tee: "short", players: ["Steven"], scores: { 0: card(over) }, status: "done", date: iso(days), createdAt: iso(days) }, more));
+        return {
+          r_s1: short(70, { 1: 1, 2: 1, 5: 2, 10: 1, 15: 1 }, { players: ["Pat", "Steven"], scores: { 0: card({}), 1: card({ 1: 1, 2: 1, 5: 2, 10: 1, 15: 1 }) } }),
+          r_s2: short(60, { 1: 1, 5: 1, 10: 1, 15: 1, 16: -1 }),
+          r_s3: short(50, { 1: 1, 5: 2, 10: 1, 12: 1 }),
+          r_s4: short(40, { 5: 1, 10: 1, 15: 1 }, { throws: { 4: [d("volt", "Volt"), d("truth", "Truth"), d("judge", "Judge"), d("judge", "Judge")] } }),
+          r_s5: short(30, { 10: 1, 3: -1 }, { throws: { 4: [d("volt", "Volt"), d("truth", "Truth"), d("judge", "Judge")] } }),
+          r_s6: short(20, { 5: 1, 10: 1, 3: -1, 17: 1 }, { throws: { 4: [d("heat", "Heat"), d("hex", "Hex"), d("judge", "Judge")] } }),
+          r_s7: short(10, { 10: 1, 3: -1 }, { players: ["Steven", "Pat"], scores: { 0: card({ 10: 1, 3: -1 }), 1: card({ 5: 2 }) }, throws: { 4: [d("volt", "Volt"), d("truth", "Truth"), d("judge", "Judge")] } }),
+          r_front: short(8, {}, { nine: "front", scores: { 0: card({ 5: 1 }, 9) } }),
+          r_early: short(3, {}, { scores: { 0: card({ 2: 1 }, 5) } }),
+          r_long: onOak({ tee: "long", pars: OAK_LONG.slice(), players: ["Steven"], scores: { 0: OAK_LONG.map((p, h) => (h === 4 ? p + 2 : p)) }, status: "done", date: iso(6), createdAt: iso(6) }),
+          r_maple: roundOn({ players: ["Steven"], scores: { 0: [3, 4].concat(nulls(7)) }, status: "done", date: iso(15), createdAt: iso(15) }),
+          r_live: short(0, {}, { players: ["Steven", "Pat"], scores: { 0: card({ 2: 1 }, 2), 1: card({}, 2) }, status: "active" }),
+        };
+      })(),
+    },
     // a made-up bag: ten discs, two on the shelf, two putters at the same spot on the chart
     bag: { discs: bagOf() },
     // one full round at +5 and one round finished early after 3 holes at -2

@@ -481,7 +481,8 @@ input::placeholder { color: var(--muted); }
 .tchip:active { background: var(--soft); }
 
 /* ---- Steven's history: a line under the hole's heading, and a disc's record on its card ---- */
-.holememo { margin: -4px 0 12px; text-align: center; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.holememo { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 40px; margin: -14px 0 2px; padding: 0; border: 0; background: none; font-family: var(--font-body); font-size: 12.5px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.holememo svg { flex: none; transform: rotate(-90deg); }
 .holememo b { color: var(--ink2); font-weight: 600; }
 .dstats { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--soft); }
 .dstats .glabel { margin: 0 0 6px; }
@@ -691,18 +692,109 @@ table.sc td.dl .dmore { color: var(--muted); }
   z-index: 5;
 }
 .bestlist { margin: 0; padding: 0; list-style: none; }
-.bestlist li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-  font-size: 14.5px;
-}
+.bestlist li { border-top: 1px solid var(--line); }
 .bestlist li:first-child { border-top: none; }
+.bestlist button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+}
+.bestlist .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bestlist .nm .tiny { display: block; margin-top: 1px; }
 .bestlist .b { font-family: var(--font-display); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
-.bestlist .b .tiny { font-family: var(--font-body); }
+.bestlist svg { flex: none; color: var(--muted); transform: rotate(-90deg); }
+
+/* ---- a course's stats: what to work on, then hole by hole as a grid or as averages ---- */
+.insight { background: var(--soft); border-color: transparent; }
+.insight p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.insight p + p { margin-top: 6px; }
+.hbhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.hbhead .glabel { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { min-height: 36px; padding: 0 12px; border: 0; background: none; color: var(--ink2); font-family: var(--font-body); font-size: 12.5px; font-weight: 600; }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
+.hbnote { margin: 10px 0 0; }
+.gridwrap { overflow-x: auto; }
+table.hg { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: lining-nums tabular-nums; }
+table.hg th { padding: 0 2px 6px; font-size: 10px; font-weight: 600; color: var(--muted); }
+table.hg td { min-width: 33px; height: 34px; padding: 0 2px; border-top: 1px solid var(--line); text-align: center; font-family: var(--font-display); font-size: 14.5px; }
+table.hg tr[data-h] { cursor: pointer; }
+table.hg th:first-child, table.hg td:first-child { position: sticky; left: 0; z-index: 1; min-width: 34px; background: var(--surface); }
+table.hg th:last-child, table.hg td:last-child { position: sticky; right: 0; z-index: 1; min-width: 38px; background: var(--surface); text-align: right; }
+table.hg td button { min-width: 34px; height: 33px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+table.hg tr.tot td { font-size: 13px; }
+table.hg tr.tot td:first-child { font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--muted); }
+.hbrow {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 40px 48px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.nolately .hbrow { grid-template-columns: 30px minmax(0, 1fr) 40px; }
+.hbrow.hd { min-height: 22px; border-top: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hbrow.hd span:last-child { text-align: right; }
+.hbrow .hn { font-family: var(--font-display); font-size: 16px; font-variant-numeric: lining-nums; text-align: center; }
+.hbrow .av { font-family: var(--font-display); font-size: 15.5px; font-variant-numeric: lining-nums tabular-nums; text-align: right; }
+.hbrow .lt { font-size: 11.5px; color: var(--ink2); text-align: right; white-space: nowrap; }
+.hbar { position: relative; height: 12px; }
+.hbar::before { content: ""; position: absolute; top: -13px; bottom: -13px; left: var(--par); border-left: 1px solid var(--muted); opacity: 0.5; }
+.hbar i { position: absolute; top: 0; height: 12px; }
+.hbar .over { left: var(--par); background: var(--over); border-radius: 0 4px 4px 0; }
+.hbar .under { right: calc(100% - var(--par)); background: var(--under); border-radius: 4px 0 0 4px; }
+
+/* ---- a hole's card: every score on it, from Stats or during a round ---- */
+.hh h3 { margin: 2px 0 12px; }
+.hh h3 .tiny { font-family: var(--font-display); font-size: 15px; }
+.hh .glabel { display: block; margin: 16px 0 6px; }
+.hh .pace { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--ink2); }
+.hh .pace b, .hh .tlist b { color: var(--ink); font-weight: 600; }
+.hh4 { display: flex; gap: 6px; }
+.hh4 > span { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 2px; border-radius: 12px; background: var(--soft); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.hh4 b { font-family: var(--font-display); font-size: 21px; font-weight: 400; letter-spacing: 0; color: var(--ink); font-variant-numeric: lining-nums; }
+.hdots { display: block; width: 100%; height: auto; }
+.hdots .grid { stroke: var(--line); stroke-width: 1; }
+.hdots .zero { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.hdots .ln { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; opacity: 0.6; }
+.hdots text { fill: var(--muted); font-family: var(--font-display); font-size: 11px; font-variant-numeric: lining-nums; }
+.hdots circle { fill: var(--ink2); stroke: var(--surface); stroke-width: 2; }
+.hdots circle.under { fill: var(--under); }
+.hdots circle.over { fill: var(--over); }
+.tlist, .hlist { margin: 0; padding: 0; list-style: none; color: var(--ink2); }
+.tlist { font-size: 13.5px; line-height: 1.7; }
+.hlist li { display: grid; grid-template-columns: 52px 30px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.hlist li:first-child { border-top: 0; }
+.hlist .mark { justify-self: center; color: var(--ink); }
+.hlist .mark.under { color: var(--under-ink); }
+.hlist .mark.over { color: var(--over); }
+.hlist .dmore { color: var(--muted); }
+/* its buttons stay in reach at the bottom however long the history is; the sheet gives up its own
+   bottom padding, so nothing shows through under them */
+.sheet.flush { padding-bottom: 0; }
+.hhnav {
+  position: sticky;
+  bottom: 0;
+  margin: 14px -18px 0;
+  padding: 10px 18px calc(16px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
 
 /* ---- lists: in progress, courses, rounds ---- */
 .rsum { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -958,6 +1050,7 @@ const state = {
   holeIdx: 0,
   setup: null,              // {courseId, players:[], nine, tee}
   statsPlayer: null,
+  statsCourse: null,        // a course open in Stats: {id, tee, view: "rounds" | "avg"}
   statsHoles: null,         // Stats shows rounds of this many holes: 18, or 9 for front and back 9s
   expanded: {},
 };
@@ -1611,6 +1704,8 @@ function render() {
   else if (state.tab === "bag") m.innerHTML = viewBag();
   else m.innerHTML = viewStats();
   if (state.tab === "stats") wireChart();
+  const grid = $(".gridwrap");
+  if (grid) grid.scrollLeft = grid.scrollWidth; // newest rounds first in view
   // centre the current hole in the strip, scrolling only the strip (never the card or the page)
   const strip = $(".holestrip"), curChip = $(".holestrip .cur");
   if (strip && curChip) {
@@ -1949,15 +2044,98 @@ const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
    he isn't playing or has no history on the hole. */
 function holeMemoHTML(r, h) {
   if (meIndex(r) < 0) return "";
-  const past = state.rounds
-    .filter(x => x.id !== r.id && x.status === "done" && x.courseId === r.courseId && teeOf(x) === teeOf(r))
-    .map(x => ({ x, pi: meIndex(x) }))
-    .filter(o => o.pi >= 0 && typeof (((o.x.scores || {})[o.pi] || [])[h]) === "number")
-    .sort((a, b) => (b.x.date || "").localeCompare(a.x.date || ""));
+  const past = holePlays(meIndex, r.courseId, teeOf(r), h);
   if (!past.length) return "";
-  const scores = past.map(o => o.x.scores[o.pi][h]);
-  const tee = past.map(o => ((o.x.throws || {})[h] || [])[0]).find(Boolean);
-  return `<div class="holememo" id="holememo">You here · avg <b>${(sum(scores) / scores.length).toFixed(1)}</b> · best <b>${Math.min.apply(null, scores)}</b> · ${plural(scores.length, "round")}${tee ? ` · last tee <b>${esc(throwName(tee))}</b>` : ""}</div>`;
+  const tee = past.map(p => p.discs[0]).filter(Boolean).pop();
+  return `<button class="holememo" id="holememo" data-act="holecard" data-h="${h}" data-round="${esc(r.id)}"><span>You here · avg <b>${mean(past.map(p => p.score)).toFixed(1)}</b> · best <b>${Math.min.apply(null, past.map(p => p.score))}</b> · ${plural(past.length, "round")}${tee ? ` · last tee <b>${esc(throwName(tee))}</b>` : ""}</span>${icon("chevron", 14, 2)}</button>`;
+}
+
+/* ---------- one hole's history, shared by the scorecard and Stats ----------
+   Every finished round counts for the holes that were scored in it: full rounds, front and back
+   9s, and rounds given up early. Short and Long tees are always apart. */
+const mean = (a) => sum(a) / a.length;
+/* a player's scores on one hole, oldest first; who(r) finds them in a round. Each score is against
+   the par it was played to. Only Steven's plays carry discs. */
+function holePlays(who, courseId, tee, h) {
+  return state.rounds
+    .filter(r => r.status === "done" && r.courseId === courseId && teeOf(r) === tee)
+    .map(r => ({ r, pi: who(r) }))
+    .filter(x => x.pi >= 0 && typeof (((x.r.scores || {})[x.pi] || [])[h]) === "number")
+    .map(({ r, pi }) => ({ r, score: r.scores[pi][h], toPar: r.scores[pi][h] - r.pars[h], discs: pi === meIndex(r) ? (r.throws || {})[h] || [] : [] }))
+    .sort((a, b) => (a.r.date || "").localeCompare(b.r.date || ""));
+}
+// "better", "worse" or "same": the last 3 against the ones before, from 6 on ("" until then)
+const LATELY = 3;
+function lately(toPars) {
+  if (toPars.length < LATELY * 2) return "";
+  const d = mean(toPars.slice(-LATELY)) - mean(toPars.slice(0, -LATELY));
+  return d <= -0.3 ? "better" : d >= 0.3 ? "worse" : "same";
+}
+const markHTML = (p) => `<span class="mark ${p.toPar < 0 ? "under" : p.toPar > 0 ? "over" : ""}">${p.score}</span>`;
+/* a hole's scores over time, one dot a round, par dashed; the list under it has every number */
+function holeDotsSVG(plays, par) {
+  const ps = plays.slice(-15), W = 320, H = 132, L = 30, R = 12, T = 12, B = 22;
+  const scores = ps.map(p => p.score), lo = Math.min(par - 1, ...scores), hi = Math.max(par + 1, ...scores);
+  const x = (i) => L + 8 + (W - L - R - 16) * i / (ps.length - 1), y = (v) => T + (H - T - B) * (hi - v) / (hi - lo);
+  const step = hi - lo > 6 ? 2 : 1;
+  let rules = "";
+  for (let v = lo; v <= hi; v++) {
+    if (v !== par && (v - par) % step) continue;
+    rules += `<line class="${v === par ? "zero" : "grid"}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v === par ? "Par" : v}</text>`;
+  }
+  return `<svg class="hdots" viewBox="0 0 ${W} ${H}" role="img" aria-label="Scores on this hole, oldest to newest: ${scores.join(", ")}">${rules}
+    <path class="ln" d="${ps.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.score).toFixed(1)).join("")}"/>
+    ${ps.map((p, i) => `<circle class="${p.toPar < 0 ? "under" : p.toPar > 0 ? "over" : ""}" cx="${x(i).toFixed(1)}" cy="${y(p.score).toFixed(1)}" r="6"/>`).join("")}
+    <text x="${L}" y="${H - 4}">${fmtDate(ps[0].r.date)}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${fmtDate(ps[ps.length - 1].r.date)}</text></svg>`;
+}
+/* how Steven scores on a hole with each disc he's teed off with, most used first */
+function teeDiscsHTML(plays) {
+  const by = {};
+  plays.forEach(p => { if (p.discs.length) { const k = throwName(p.discs[0]); (by[k] = by[k] || []).push(p.score); } });
+  const ks = Object.keys(by).sort((a, b) => by[b].length - by[a].length || mean(by[a]) - mean(by[b]) || a.localeCompare(b));
+  return ks.length ? `<span class="glabel">Off the tee</span><ul class="tlist">${ks.map(k => `<li><b>${esc(k)}</b> ×${by[k].length}, averaging <b>${mean(by[k]).toFixed(1)}</b></li>`).join("")}</ul>` : "";
+}
+/* during a round: Steven's score so far against what he usually takes on those same holes */
+function paceHTML(r) {
+  const pi = meIndex(r);
+  const done = roundHoles(r).filter(h => typeof (((r.scores || {})[pi] || [])[h]) === "number");
+  const usual = done.map(h => holePlays(meIndex, r.courseId, teeOf(r), h).map(p => p.toPar));
+  if (!done.length || usual.some(u => !u.length)) return "";
+  return `<p class="pace">Thru ${done.length} you're <b>${fmtPar(totals(r, pi).toPar)}</b>. You're usually <b>${fmtAvg(sum(usual.map(mean)))}</b> by now.</p>`;
+}
+/* The hole's card. modalHole says whose history it is and where from: {courseId, tee, name} from
+   Stats, or {round} while playing, when it's Steven's and steps through the round's own holes
+   without moving the scorecard. */
+function holeCardHTML(h) {
+  const live = modalHole.round ? state.rounds.find(x => x.id === modalHole.round) : null;
+  const courseId = live ? live.courseId : modalHole.courseId, tee = live ? teeOf(live) : modalHole.tee;
+  const who = live ? meIndex : (r) => r.players.indexOf(modalHole.name);
+  const plays = holePlays(who, courseId, tee, h), scores = plays.map(p => p.score);
+  const info = live ? { name: live.courseName, pars: live.pars } : courseInfo(courseId, tee);
+  const holes = live ? roundHoles(live) : info.pars.map((_, i) => i), at = holes.indexOf(h);
+  const others = !live && modalHole.name.trim().toLowerCase() !== ME;
+  const nums = plays.length ? [["Average", mean(scores).toFixed(1)], ["Best", Math.min.apply(null, scores)]]
+    .concat(plays.length >= LATELY * 2 ? [["Last 3", mean(scores.slice(-LATELY)).toFixed(1)]] : [], [["Rounds", plays.length]]) : [];
+  const step = (i, label) => (i >= 0 && i < holes.length ? `<button class="btn" data-act="holecard" data-h="${holes[i]}">${label(holes[i] + 1)}</button>` : "");
+  return `<div class="hh">
+    <span class="over">${esc(info.name)}${tee ? " · " + TEES[tee] : ""}${others ? " · " + esc(modalHole.name) : ""}</span>
+    <h3>Hole ${h + 1} <span class="tiny">par ${info.pars[h]}</span></h3>
+    ${live ? paceHTML(live) : ""}
+    ${!plays.length ? `<p class="sub">Not played yet${tee ? " from " + TEES[tee] : ""}.</p>` : `
+    <div class="hh4">${nums.map(([k, v]) => `<span><b>${v}</b>${k}</span>`).join("")}</div>
+    ${plays.length > 1 ? `<span class="glabel">Scores over time</span>${holeDotsSVG(plays, info.pars[h])}` : ""}
+    ${teeDiscsHTML(plays)}
+    <span class="glabel">Every round</span>
+    <ul class="hlist">${plays.slice().reverse().map(p => `<li><span>${fmtDate(p.r.date)}</span>${markHTML(p)}${p.discs.length ? `<span class="hd">${discSeqHTML(p.discs, p.score)}</span>` : ""}</li>`).join("")}</ul>`}
+    <div class="row nowrap hhnav">${step(at - 1, n => "‹ Hole " + n)}${step(at + 1, n => "Hole " + n + " ›")}<button class="btn primary" style="flex:1" data-act="closemodal">Done</button></div>
+  </div>`;
+}
+function openHoleCard(h) {
+  const sheet = $("#modal .hh") ? $("#modal .sheet") : null;
+  if (!sheet) { openModal(holeCardHTML(h)); $("#modal .sheet").classList.add("flush"); return; }
+  // stepping from hole to hole: the open card's contents change, from the top
+  sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${holeCardHTML(h)}`;
+  sheet.scrollTop = 0;
 }
 /* How Steven has thrown a disc, from the discs he's logged in any round: how often and in how
    many rounds; off the tee, with his score against par on those holes; holed out with it (the
@@ -2227,8 +2405,12 @@ function viewHistory() {
 function pastDiscsHTML(r, h) {
   const me = meIndex(r), list = (r.throws || {})[h] || [];
   if (me < 0 || !list.length) return "";
-  const score = ((r.scores || {})[me] || [])[h], extra = typeof score === "number" ? score - list.length : 0;
-  return `<tr class="drow"><td></td><td class="dl" colspan="${1 + r.players.length}">${icon("disc", 15)}${list.map(t => esc(throwName(t))).join(" → ")}${extra > 0 ? ` <span class="dmore">· +${extra} without a disc</span>` : ""}</td></tr>`;
+  return `<tr class="drow"><td></td><td class="dl" colspan="${1 + r.players.length}">${icon("disc", 15)}${discSeqHTML(list, ((r.scores || {})[me] || [])[h])}</td></tr>`;
+}
+// "Heat → Hex → Judge · +1 without a disc"
+function discSeqHTML(list, score) {
+  const extra = typeof score === "number" ? score - list.length : 0;
+  return `${list.map(t => esc(throwName(t))).join(" → ")}${extra > 0 ? ` <span class="dmore">· +${extra} without a disc</span>` : ""}`;
 }
 /* every disc Steven logged in the round, most thrown first */
 function pastDiscSumHTML(r) {
@@ -2281,6 +2463,11 @@ function viewStats() {
   // bests, averages and the trend use complete rounds only: a round finished early isn't comparable.
   // A front or back 9 is complete at nine holes, and 9s and 18s are kept apart, by the holes played.
   const all = playerRounds(name);
+  if (state.statsCourse) {
+    const sc = state.statsCourse;
+    if (all.some(x => x.r.courseId === sc.id && teeOf(x.r) === sc.tee)) return viewCourseStats(all);
+    state.statsCourse = null; // nothing left there, such as after deleting its only round
+  }
   const complete = all.filter(x => x.t.played === x.holes);
   const early = all.length - complete.length;
   const sizes = [...new Set(complete.map(x => x.holes))].sort((a, b) => b - a);
@@ -2313,15 +2500,114 @@ function viewStats() {
   const byCourse = {};
   prs.forEach(x => {
     const k = x.r.courseName + layoutLabel(x.r);
-    if (!byCourse[k] || x.t.toPar < byCourse[k].toPar) byCourse[k] = { toPar: x.t.toPar, strokes: x.t.strokes, date: x.r.date };
+    const c = byCourse[k] = byCourse[k] || { r: x.r, best: x.t, toPars: [] };
+    c.toPars.push(x.t.toPar);
+    if (x.t.toPar < c.best.toPar) c.best = x.t;
   });
-  const keys = Object.keys(byCourse).sort();
-  if (keys.length) {
-    html += `<div class="card"><span class="glabel">Course bests</span><ul class="bestlist">
-      ${keys.map(k => `<li><span>${esc(k)}</span><span class="b">${byCourse[k].strokes} (${fmtPar(byCourse[k].toPar)}) <span class="tiny">${fmtDate(byCourse[k].date)}</span></span></li>`).join("")}
-    </ul></div>`;
+  const row = (label, sub, best, r) => `<li><button data-act="statscourse" data-id="${esc(r.courseId)}" data-tee="${teeOf(r) || ""}"><span class="nm">${esc(label)}<span class="tiny">${sub}</span></span><span class="b">${best}</span>${icon("chevron", 16, 2)}</button></li>`;
+  const items = Object.keys(byCourse).sort().map(k => {
+    const c = byCourse[k];
+    return row(k, `${plural(c.toPars.length, "round")} · average ${fmtAvg(mean(c.toPars))}`, `${c.best.strokes} (${fmtPar(c.best.toPar)})`, c.r);
+  });
+  // courses played but never finished still open, for their holes
+  const keyOf = (x) => x.r.courseId + "|" + teeOf(x.r), listed = new Set(complete.map(keyOf));
+  all.forEach(x => {
+    if (listed.has(keyOf(x))) return;
+    listed.add(keyOf(x));
+    items.push(row(x.r.courseName + teeLabel(x.r), "No full round yet", "–", x.r));
+  });
+  if (items.length) {
+    html += `<div class="card"><div class="cardhead"><span class="glabel">Your courses</span><span class="tiny">Best · tap for hole by hole</span></div><ul class="bestlist">${items.join("")}</ul></div>`;
   }
   return html;
+}
+/* ---------- one course's stats ----------
+   From one set of tees, for the player picked on Stats. Rounds, best, average and the trend use full
+   rounds; hole by hole uses every score there (see holePlays). */
+function courseInfo(courseId, tee) {
+  const c = state.courses.find(x => x.id === courseId);
+  if (c) return { name: c.name, pars: tee === "long" && hasTees(c) ? c.longPars : c.pars };
+  // the course has been deleted: its latest round still knows
+  const r = state.rounds.filter(x => x.courseId === courseId && teeOf(x) === tee).sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+  return r ? { name: r.courseName, pars: r.pars } : { name: "", pars: [] };
+}
+const isFull = (x) => x.t.played === x.r.pars.length;
+function viewCourseStats(all) {
+  const name = state.statsPlayer, { id, tee, view } = state.statsCourse;
+  const here = all.filter(x => x.r.courseId === id);
+  const tees = ["short", "long"].filter(t => here.some(x => teeOf(x.r) === t));
+  const rounds = here.filter(x => teeOf(x.r) === tee), full = rounds.filter(isFull), rest = rounds.length - full.length;
+  const info = courseInfo(id, tee), toPars = full.map(x => x.t.toPar);
+  const best = full.length ? full.find(x => x.t.toPar === Math.min.apply(null, toPars)) : null;
+  const holes = info.pars.map((_, h) => holePlays(r => r.players.indexOf(name), id, tee, h));
+  let html = pageHead("Stats · " + esc(name), esc(info.name),
+    `<button class="iconbtn" data-act="statsback" aria-label="Back to all courses" title="Back to all courses">${icon("close", 18, 1.8)}</button>`) + banner();
+  if (tees.length > 1) {
+    html += `<div class="row" style="margin-bottom:12px">${tees.map(t =>
+      `<button class="chip pick ${t === tee ? "on" : ""}" data-act="statstee" data-tee="${t}" aria-pressed="${t === tee}">${TEES[t]}</button>`).join("")}</div>`;
+  }
+  html += `<div class="tiles">
+    <div class="tile"><div class="v">${full.length}</div><div class="k">Rounds</div></div>
+    <div class="tile"><div class="v ${best && best.t.toPar < 0 ? "good" : ""}">${best ? fmtPar(best.t.toPar) : "–"}</div><div class="k">Best${best ? " · " + fmtDate(best.r.date) : ""}</div></div>
+    <div class="tile"><div class="v">${full.length ? fmtAvg(mean(toPars)) : "–"}</div><div class="k">Average</div></div>
+  </div>`;
+  if (rest) html += `<p class="tiny" style="padding:0 4px">${rest}${full.length ? " more" : ""} round${rest > 1 ? "s" : ""} that ${rest > 1 ? "weren't" : "wasn't"} a full ${info.pars.length} count${rest > 1 ? "" : "s"} hole by hole.</p>`;
+  html += courseSummaryHTML(name, info, holes, toPars);
+  if (full.length > 1) {
+    html += `<div class="card"><div class="cardhead"><span class="glabel">Score vs par here</span><span class="tiny">Last ${Math.min(full.length, 20)} rounds</span></div>
+      <div class="chartwrap" id="chartwrap">${trendSVG(full.slice(-20))}<div class="tip" id="charttip"></div></div></div>`;
+  }
+  return html + `<div class="card"><div class="hbhead"><span class="glabel">Hole by hole</span><span class="seg">${[["rounds", "Every round"], ["avg", "Averages"]].map(([k, label]) =>
+    `<button class="${view === k ? "on" : ""}" data-act="holeview" data-v="${k}" aria-pressed="${view === k}">${label}</button>`).join("")}</span></div>
+    ${view === "avg" ? holeAveragesHTML(holes) : holeGridHTML(rounds.slice(-20), holes, name, toPars)}</div>`;
+}
+/* the sentences on top: only what the rounds so far can support */
+function courseSummaryHTML(name, info, holes, toPars) {
+  const mine = name.trim().toLowerCase() === ME, whose = mine ? "Your" : esc(name) + "'s", them = mine ? "you" : esc(name);
+  const avg = holes.map(ps => (ps.length ? mean(ps.map(p => p.toPar)) : null)), all = avg.every(v => v !== null);
+  const say = [];
+  const worst = avg.map((v, h) => ({ v, h })).filter(x => x.v !== null && x.v >= 0.05).sort((a, b) => b.v - a.v || a.h - b.h).slice(0, 3);
+  if (worst.length) {
+    const ns = worst.map(x => x.h + 1), many = ns.length > 1;
+    say.push(`<b>Hole${many ? "s" : ""} ${many ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : ns[0]}</b> cost${many ? "" : "s"} ${them} the most: <b>${sum(worst.map(x => x.v)).toFixed(1)}</b> strokes over par a round${many ? " between them" : ""}.`);
+  }
+  if (all && avg.length === 18) say.push(`Front 9 averages <b>${fmtAvg(sum(avg.slice(0, 9)))}</b>, back 9 <b>${fmtAvg(sum(avg.slice(9)))}</b>.`);
+  if (toPars.length >= LATELY * 2) {
+    const d = mean(toPars.slice(-LATELY)) - mean(toPars.slice(0, -LATELY));
+    say.push(Math.abs(d) < 0.05 ? `${whose} last 3 full rounds average the same as the ones before.`
+      : `${whose} last 3 full rounds average <b>${Math.abs(d).toFixed(1)} ${d < 0 ? "better" : "worse"}</b> than the ones before.`);
+  }
+  if (all && holes.some(ps => ps.length > 1)) {
+    const over = sum(holes.map(ps => Math.min.apply(null, ps.map(p => p.toPar))));
+    say.push(`${whose} best score on every hole adds up to <b>${sum(info.pars) + over}&nbsp;(${fmtPar(over)})</b>.`);
+  }
+  return say.length ? `<div class="card insight">${say.map(s => `<p>${s}</p>`).join("")}</div>` : "";
+}
+/* every round's score on each hole, oldest to newest; the hole and its average stay put while the
+   rounds scroll between them */
+function holeGridHTML(rounds, holes, name, toPars) {
+  const day = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : `${d.getMonth() + 1}/${d.getDate()}`; };
+  return `<div class="gridwrap"><table class="hg"><tr><th>Hole</th>${rounds.map(x => `<th>${day(x.r.date)}</th>`).join("")}<th>Avg</th></tr>
+    ${holes.map((ps, h) => `<tr data-act="holecard" data-h="${h}"><td><button data-act="holecard" data-h="${h}" aria-label="Hole ${h + 1} history">${h + 1}</button></td>${rounds.map(x => {
+      const p = ps.find(q => q.r === x.r);
+      return `<td>${p ? markHTML(p) : '<span class="mark blank">–</span>'}</td>`;
+    }).join("")}<td>${ps.length ? fmtAvg(mean(ps.map(p => p.toPar))) : "–"}</td></tr>`).join("")}
+    <tr class="tot"><td>Total</td>${rounds.map(x => `<td>${isFull(x) ? fmtPar(x.t.toPar) : "–"}</td>`).join("")}<td>${toPars.length ? fmtAvg(mean(toPars)) : "–"}</td></tr></table></div>
+    <p class="tiny hbnote">Oldest to newest${rounds.length > 7 ? "; swipe for earlier rounds" : ""}. Tap a hole for its history.</p>`;
+}
+/* each hole's average against par as a bar from the par line, hardest first */
+function holeAveragesHTML(holes) {
+  const rows = holes.map((ps, h) => ({ h, avg: ps.length ? mean(ps.map(p => p.toPar)) : null, late: lately(ps.map(p => p.toPar)) }))
+    .sort((a, b) => (a.avg === null) - (b.avg === null) || b.avg - a.avg || a.h - b.h);
+  const vals = rows.filter(x => x.avg !== null).map(x => x.avg);
+  const left = Math.max(0, ...vals.map(v => -v)), span = left + Math.max(0, ...vals) || 1, any = rows.some(x => x.late);
+  const arrow = { better: "↓ ", worse: "↑ ", same: "" };
+  return `<div class="${any ? "" : "nolately"}"><div class="hbrow hd"><span>Hole</span><span>Average vs par</span><span></span>${any ? "<span>Lately</span>" : ""}</div>
+    ${rows.map(x => `<button class="hbrow" data-act="holecard" data-h="${x.h}" aria-label="Hole ${x.h + 1}, ${x.avg === null ? "not played" : `average ${fmtAvg(x.avg)} against par${x.late ? `, ${x.late} lately` : ""}`}">
+      <span class="hn">${x.h + 1}</span>
+      <span class="hbar" style="--par:${(left / span * 100).toFixed(1)}%">${x.avg === null || fmtAvg(x.avg) === "E" ? "" : `<i class="${x.avg < 0 ? "under" : "over"}" style="width:${(Math.abs(x.avg) / span * 100).toFixed(1)}%"></i>`}</span>
+      <span class="av">${x.avg === null ? "–" : fmtAvg(x.avg)}</span>${any ? `<span class="lt">${x.late ? arrow[x.late] + x.late : ""}</span>` : ""}</button>`).join("")}</div>
+    <p class="tiny hbnote">Hardest first. ${any ? "Lately: the last 3 rounds on a hole against the ones before." : "Better or worse lately shows once you've played a hole 6 times."} Tap a hole for its history.</p>`;
 }
 function yTicks(min, max) {
   // integer ticks, at most 5, always including 0 when in range
@@ -2539,6 +2825,7 @@ async function handleMapFiles(files) {
 /* ================= modal & toast ================= */
 let modalCourse = null;
 let modalDisc = null;    // the disc form's slot and where-it-lives chips
+let modalHole = null;    // the hole card: whose history, and where from (see holeCardHTML)
 let bagImport = null;    // a pasted list once read: what was found, what's new, what was left out
 function openModal(html) { $("#modal").innerHTML = `<div class="backdrop" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</div></div>`; }
 function closeModal() {
@@ -2546,7 +2833,7 @@ function closeModal() {
   if (modalCourse && modalCourse.newAssets && modalCourse.newAssets.length && ASSETS) {
     modalCourse.newAssets.forEach(id => { ASSETS.delete(id).catch(() => {}); });
   }
-  $("#modal").innerHTML = ""; modalCourse = null; modalDisc = null; bagImport = null;
+  $("#modal").innerHTML = ""; modalCourse = null; modalDisc = null; bagImport = null; modalHole = null;
 }
 function confirmSheet(title, body, okLabel, act, id) {
   openModal(`<h3>${esc(title)}</h3><p class="sub" style="margin-top:0">${body}</p>
@@ -2762,7 +3049,13 @@ document.addEventListener("click", (e) => {
   const act = el.getAttribute("data-act");
   const id = el.getAttribute("data-id");
   switch (act) {
-    case "tab": state.tab = el.getAttribute("data-tab"); render(); break;
+    case "tab": {
+      const to = el.getAttribute("data-tab");
+      if (to === "stats" && state.tab === "stats" && state.statsCourse) { state.statsCourse = null; $("#main").scrollTop = 0; }
+      state.tab = to;
+      render();
+      break;
+    }
     case "backdrop": if (e.target === el) closeModal(); break;
     case "closemodal": closeModal(); break;
     case "newround": state.setup = { courseId: state.courses.length === 1 ? state.courses[0].id : null, players: ["Steven"] }; render(); break;
@@ -2913,6 +3206,18 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "statsplayer": state.statsPlayer = el.getAttribute("data-p"); render(); break;
+    case "statscourse": state.statsCourse = { id, tee: el.getAttribute("data-tee") || null, view: "rounds" }; render(); $("#main").scrollTop = 0; break;
+    case "statsback": state.statsCourse = null; render(); $("#main").scrollTop = 0; break;
+    case "statstee": state.statsCourse.tee = el.getAttribute("data-tee"); render(); break;
+    case "holeview": state.statsCourse.view = el.getAttribute("data-v"); render(); break;
+    case "holecard": {
+      // from the scorecard or Stats; the card's own buttons step within what it already shows
+      const round = el.getAttribute("data-round"), sc = state.statsCourse;
+      if (round) modalHole = { round };
+      else if (!el.closest("#modal")) modalHole = { courseId: sc.id, tee: sc.tee, name: state.statsPlayer };
+      openHoleCard(+el.getAttribute("data-h"));
+      break;
+    }
     case "statsholes": state.statsHoles = +el.getAttribute("data-n"); render(); break;
     case "settings": openModal(settingsHTML()); break;
     // reloading takes Cloudflare's sign-in page; every waiting change is in the outbox and comes back after

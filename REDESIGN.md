@@ -52,6 +52,27 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **Course stats and hole history** (asked for by Steve, built 2026-12-31).
+  - On Stats, Course bests became Your courses: each course and its tees, with rounds, average and
+    best. Tapping one opens that course, for whichever player is picked. A course with no full round
+    is listed too, for its holes.
+  - A course shows its rounds, best (with its date) and average; a short summary; its own trend; and
+    hole by hole, with a Short / Long switch when both have been played.
+  - Hole by hole opens on Every round (Steve's choice): a grid of the score on each hole, oldest to
+    newest, the hole and its average staying put while the last 20 rounds scroll between them.
+    Averages is one tap away: each hole's average against par as a bar from the par line, hardest
+    first, and whether it's better or worse lately.
+  - Tapping a hole in either view opens its card: average, best, last 3, rounds; scores over time;
+    results by tee disc; and every round with the discs thrown. It steps hole to hole.
+  - During a round, the "You here" line opens the same card for that hole. Steve chose a card over
+    opening in place, which pushed the score buttons off the screen. It adds his pace: his score so
+    far against his average on the same holes. Stepping in the card doesn't move the scorecard.
+  - What counts: rounds, best, average and trend use full rounds only. Hole by hole uses every
+    finished round that scored the hole, so 9s and rounds given up early count there.
+  - Better or worse lately compares the last 3 with the ones before, from 6 rounds on. For a hole,
+    a change under 0.3 strokes reads "same".
+  - The summary says only what the rounds can support: the (up to three) costliest holes; front
+    against back 9 and the best score on every hole, once every hole has been played.
 - **Short and long tees** (asked for by Steve, built 2026-12-21).
   - The course editor has Tees: One set, or Short & long. With both, every hole shows its short and
     long par side by side, each its own button. Long starts as a copy of Short. Steve chose this

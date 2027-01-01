@@ -98,9 +98,9 @@ python -m http.server 8766 --bind 127.0.0.1 --directory test
 ```
 
 Then open http://127.0.0.1:8766/tests.html in a browser tab you can see: background tabs slow
-timers and throw the checks off. All 87 should pass:
+timers and throw the checks off. All 96 should pass:
 - 13 check the Cloudflare Worker (`worker/index.js`) that serves the app (see `CLOUDFLARE.md`);
-- 74 check the app itself.
+- 83 check the app itself.
 
 Add `?only=<words>` to run some of them, for example `?only=Worker`.
 
@@ -115,7 +115,7 @@ the real site before relying on them on the course.
 
 To try the app by hand against made-up data, open `harness.html?seed=<name>`. The seeds are
 `empty`, `maps`, `midround`, `four`, `six`, `sixmid`, `partial`, `bag`, `eighteen`, `backnine`,
-`ninestats`, `throws`, `history` and `tees`. `four` and `sixmid` are
+`ninestats`, `throws`, `history`, `tees` and `deep`. `four` and `sixmid` are
 rounds in progress for the standings: four players with a tie, and six, more than fit across a phone.
 `bag` is a made-up bag of ten discs for My Bag, two of them on the shelf. `eighteen` adds an 18-hole
 course, Oak Bend; `backnine` is a back 9 in progress there; `ninestats` has 18s, a front 9, a back 9
@@ -124,7 +124,9 @@ with Steven second of three and the made-up bag, his discs logged on holes 1 and
 Steven three finished rounds on Maple Hollow with discs logged (one hole with unlogged penalty
 strokes, one ace with a disc deleted from the bag since), rounds that mustn't count, and a new round
 there under way. `tees` is Oak Bend with short and long tees: a finished round from before the split, one
-Short, one Long, and a Long round under way. Options:
+Short, one Long, and a Long round under way. `deep` is for course stats: nine rounds on Oak Bend from
+Short (one a front 9, one given up early), one from Long, one on Maple Hollow given up early, two of
+them with Pat, and a round under way. Options:
 - `&fail=1` makes every save fail;
 - `&offline=1` makes everything fail;
 - `&signedout=401` or `&signedout=redirect` acts as if the sign-in had run out;
