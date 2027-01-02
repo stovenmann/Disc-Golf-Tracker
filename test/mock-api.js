@@ -294,6 +294,32 @@
         };
       })(),
     },
+    // a round to share: four players on Oak Bend from Short, with Pat five back after hole 8 and winning by
+    // two, and three earlier rounds there to compare with; a back 9 alone; a round Kim left after 5 holes;
+    // one the whole group stopped after 6; and two who tied
+    share: {
+      courses: { c_oak: Object.assign({}, oak, { longPars: OAK_LONG }) },
+      discs: bagOf(),
+      rounds: (() => {
+        const d = (id, mold) => ({ id: "d_" + id, mold }), hex = d("hex", "Hex"), volt = d("volt", "Volt"), judge = d("judge", "Judge");
+        // strokes against par by hole number, for holes 1 to n; holes not named are par
+        const card = (over, n) => oakCard(Array.from({ length: 18 }, (_, h) => (h < (n || 18) ? over[h + 1] || 0 : null)));
+        const rd = (days, players, cards, more) => onOak(Object.assign({ tee: "short", players, scores: Object.assign({}, cards), status: "done", date: iso(days), createdAt: iso(days) }, more));
+        return {
+          r_h1: rd(90, ["Steven", "Pat", "Robin"], [card({ 1: 1, 5: 1, 9: 1 }), card({ 2: 1, 12: 1 }), card({ 4: 1, 5: 2, 9: 1, 10: 1, 15: 1 })]),
+          r_h2: rd(60, ["Steven", "Pat", "Robin"], [card({ 5: 1, 3: -1 }), card({ 2: 1, 5: 1 }), card({ 4: 1, 5: 1, 10: 2 })]),
+          r_h3: rd(40, ["Pat", "Steven"], [card({ 8: 1 }), card({ 12: 2, 15: 1 })]),
+          r_part: rd(30, ["Steven", "Kim"], [card({ 5: 1 }), card({ 2: 1 }, 5)]),
+          r_stop: rd(25, ["Steven", "Robin"], [card({ 3: -1 }, 6), card({ 1: 1 }, 6)]),
+          r_tie: rd(20, ["Robin", "Steven"], [card({ 1: 1, 4: 1 }), card({ 10: 1, 18: 1 })]),
+          r_back: rd(10, ["Steven"], [card({ 12: 1, 15: -2 }).map((s, h) => (h < 9 ? null : s))], { nine: "back" }),
+          r_big: rd(0.2, ["Steven", "Pat", "Robin", "Kim"], [
+            card({ 3: -1, 6: -1, 10: 1, 12: 2, 13: 1, 17: -1 }), card({ 2: 1, 5: 1, 8: 1, 11: -1, 14: -1, 16: -1, 18: -1 }),
+            card({ 1: 1, 4: 1, 5: 2, 9: 1, 10: 1, 12: 1, 15: 1 }), card({ 2: 1, 5: 2, 7: 2, 12: 1, 14: -1, 15: 2 })],
+            { throws: { 0: [hex, judge, judge], 2: [volt, hex, judge], 5: [hex, judge], 11: [volt, hex, hex, judge, judge] } }),
+        };
+      })(),
+    },
     // a made-up bag: ten discs, two on the shelf, two putters at the same spot on the chart
     bag: { discs: bagOf() },
     // one full round at +5 and one round finished early after 3 holes at -2

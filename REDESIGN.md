@@ -52,6 +52,21 @@ name and number on the canvas is sample data.
   - Steve chose this layout (A) over a ranked list (B) from mock-ups made in the real app with
     made-up players. The ranking is by score to par, not strokes, so a player with a hole still
     to enter isn't put ahead on fewer strokes.
+- **Share a round by email** (asked for by Steve, built 2027-01-02).
+  - An open round in Rounds has Share round beside Delete round. It shows the email as it will look,
+    with one button, Copy for email. Steve pastes it into his own mail app; the app sends nothing.
+  - Steve chose the full report over a quick recap, from mock-ups, and no separate version for texts.
+    It has the result, how it went (who came back, where the lead changed for good, the swing, each
+    nine), the scorecard in nines, a line on each player, highlights, and his record against each.
+  - It includes how each player did against their usual there, from 2 earlier full rounds on the same
+    course, tees and nine. Records and comparisons stop at the round shared, so an old one reads as it
+    did that day.
+  - Places and the story compare players who scored the same holes: everyone who finished, or the
+    whole group when they all stopped together.
+  - His discs (his choice), his disc notes and the app's address are never in it.
+  - Copying selects the page on screen and copies that, because on iPhones the newer clipboard calls
+    lose the formatting in some apps. The email uses only tables and styles on each tag. Checked by
+    pasting into a plain editable page in Edge, not yet in a real mail app.
 - **You vs a friend** (an idea of Claude's that Steve chose from a mock-up, built 2027-01-01).
   - On Steven's own Stats page, under Your courses, You vs lists everyone he's played with, with his
     record against each. Tapping one opens them on every course: won and lost, strokes better or worse

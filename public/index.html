@@ -808,6 +808,8 @@ table.hg tr.tot td:first-child { font-family: var(--font-body); font-size: 11px;
 .hdots circle { fill: var(--ink2); stroke: var(--surface); stroke-width: 2; }
 .hdots circle.under { fill: var(--under); }
 .hdots circle.over { fill: var(--over); }
+/* the report as it will look in an email: a white page in either look */
+.mailpage { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 12px 6px; overflow-x: auto; }
 .tlist, .hlist { margin: 0; padding: 0; list-style: none; color: var(--ink2); }
 .tlist { font-size: 13.5px; line-height: 1.7; }
 .hlist li { display: grid; grid-template-columns: 52px 30px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
@@ -2439,7 +2441,7 @@ function viewHistory() {
         </div>
         <span class="chev ${open ? "up" : ""}">${icon("chevron", 20)}</span>
       </button>
-      ${open ? historyTable(r) + `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn small danger" data-act="delround" data-id="${r.id}">Delete round</button></div>` : ""}
+      ${open ? historyTable(r) + `<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn small" data-act="share" data-id="${r.id}">Share round</button><button class="btn small danger" data-act="delround" data-id="${r.id}">Delete round</button></div>` : ""}
     </div>`;
   }).join("");
   return html;
@@ -2481,6 +2483,183 @@ function historyTable(r) {
   }).join("")}</tr>`;
   return `<div class="tablewrap"><table class="sc">${head}${body}${tot}</table></div>${pastDiscSumHTML(r)}
   <p class="legend"><span><i class="key under" aria-hidden="true"></i>Under par</span><span><i class="key over" aria-hidden="true"></i>Over par</span></p>`;
+}
+
+/* ---------- sharing a round ----------
+   What happened, in words, worked out from the card alone; each sentence is plain text. Places and
+   the story compare only players who scored the same holes: everyone who finished, or everyone when
+   the whole group stopped together. It's read by other people, so Steven's discs, his notes and the
+   app's address stay out of it. */
+const inWords = (n) => ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] || String(n);
+const parWords = (n) => (n === 0 ? "even par" : inWords(Math.abs(n)) + (n > 0 ? " over" : " under"));
+const tenth = (v) => +Math.abs(v).toFixed(1); // 1.25 is 1.3, and 4 stays 4
+const MADE = ["ace", "eagle", "birdie", "par", "bogey", "double"];
+function roundReport(r) {
+  const holes = roundHoles(r);
+  const score = (p, h) => { const s = ((r.scores || {})[p.pi] || [])[h]; return typeof s === "number" ? s : null; };
+  const over = (p, h) => score(p, h) - r.pars[h];
+  const people = standings(r).filter(x => x.played).map(x => ({ pi: x.pi, name: String(x.name).trim(), strokes: x.strokes, toPar: x.toPar, place: "", on: holes.filter(h => score(x, h) !== null) }));
+  const full = people.filter(p => p.on.length === holes.length);
+  const field = full.length ? full : people.every(p => p.on.join() === people[0].on.join()) ? people : [];
+  const rest = people.filter(p => field.indexOf(p) < 0), cards = field.concat(rest);
+  if (field.length > 1) field.forEach(p => {
+    p.place = (field.some(q => q !== p && q.toPar === p.toPar) ? "T" : "") + (field.findIndex(q => q.toPar === p.toPar) + 1);
+  });
+  const on = field.length ? field[0].on : [], last = on.length - 1;
+  const top = field.filter(p => p.toPar === field[0].toPar), first = top[0], second = field[1];
+  const short = on.length < holes.length ? ` after ${plural(on.length, "hole")}` : "";
+  const headline = !field.length ? "Stopped early"
+    : people.length === 1 ? `${first.name} shoots ${first.strokes}, ${parWords(first.toPar)}${short}`
+    : field.length === 1 ? `${first.name} finishes at ${parWords(first.toPar)}`
+    : top.length > 1 ? `${listOf(top.map(p => p.name))} tie at ${parWords(first.toPar)}${short}`
+    : `${first.name} wins by ${inWords(second.toPar - first.toPar)}, at ${parWords(first.toPar)}${short}`;
+
+  // how it went: who led after each hole, where it turned, and who took each nine
+  const story = [], notes = [];
+  if (field.length > 1) {
+    const run = field.map(() => 0), after = on.map(h => field.map((p, i) => (run[i] += over(p, h))));
+    const leaders = after.map(a => field.filter((_, i) => a[i] === Math.min(...a)));
+    // the hole from which the winner led alone to the end, or those who tied were all in the lead
+    let since = last;
+    while (since > 0 && top.every(p => leaders[since - 1].indexOf(p) >= 0) && (top.length > 1 || leaders[since - 1].length === 1)) since--;
+    if (top.length > 1) story.push(!since ? `${listOf(top.map(p => p.name))} ${field.length === top.length ? "were level" : "led together"} the whole way.`
+      : `${listOf(top.map(p => p.name))} drew level on hole ${on[since] + 1}${since === last ? ", the last." : " and stayed there."}`);
+    else {
+      let back = 0, backAt = 0;
+      after.forEach((a, i) => { const d = a[0] - Math.min(...a); if (d && d >= back) { back = d; backAt = i; } });
+      const won = since === last ? "won it on the last hole" : `went ahead for good on hole ${on[since] + 1}`;
+      story.push(!since ? `${first.name} led from the first hole to the last.`
+        : !back ? `${first.name} never trailed and ${won}.`
+        : `${first.name} ${back > 1 ? "came from" : "was"} ${back} back after hole ${on[backAt] + 1} and ${won}.`);
+    }
+    const solo = leaders.filter(l => l.length === 1).map(l => l[0]), changes = solo.filter((p, i) => i && p !== solo[i - 1]).length;
+    if (changes > 1) story.push(`The lead changed hands ${changes} times.`);
+    // the stretch of up to four holes where the winner gained the most on second place, from 3 strokes up
+    if (top.length === 1 && field.filter(p => p.toPar === second.toPar).length === 1) {
+      let best = { gain: 2 };
+      on.forEach((_, i) => on.slice(i, i + 4).reduce((gain, h, k) => {
+        const g = gain + score(second, h) - score(first, h);
+        if (g > best.gain || (g === best.gain && best.from !== undefined && k < best.k)) best = { gain: g, from: on[i], to: h, k };
+        return g;
+      }, 0));
+      if (best.from !== undefined) story.push(`The swing came on hole${best.k ? `s ${best.from + 1} to` : ""} ${best.to + 1}, where ${first.name} picked up ${best.gain} strokes on ${second.name}.`);
+    }
+    if (on.length === 18) {
+      const [f, b] = [on.slice(0, 9), on.slice(9)].map(hs => {
+        const t = field.map(p => sum(hs.map(h => score(p, h)))), n = Math.min(...t), by = field.filter((_, i) => t[i] === n);
+        return by.length === 1 ? { name: by[0].name, n } : null;
+      });
+      if (f && b) story.push(f.name === b.name ? `${f.name} won both nines.` : `${f.name} took the front nine with ${f.n}, ${b.name} the back with ${b.n}.`);
+    }
+  }
+  rest.forEach(p => story.push(`${p.name} played ${plural(p.on.length, "hole")}, at ${parWords(p.toPar)}.`));
+
+  // worth a mention: aces and eagles, the hardest and easiest holes, the longest run without a bogey
+  cards.forEach(p => p.on.forEach(h => {
+    if (score(p, h) === 1) notes.push(`Ace! ${p.name} on hole ${h + 1}.`);
+    else if (over(p, h) < -1) notes.push(`Eagle: ${p.name} on hole ${h + 1}.`);
+  }));
+  if (field.length > 1) {
+    const avg = on.map(h => ({ h, v: mean(field.map(p => over(p, h))) }));
+    const say = (label, v) => {
+      const hs = avg.filter(x => x.v === v).map(x => x.h);
+      if (hs.length > 2) return; // three or more alike say nothing
+      const nobody = v > 0 && hs.every(h => field.every(p => over(p, h) > 0));
+      notes.push(`${label}: hole${hs.length > 1 ? "s" : ""} ${listOf(hs.map(h => h + 1))}, ${tenth(v)} ${v > 0 ? "over" : "under"} par on average.${nobody ? " Nobody made par." : ""}`);
+    };
+    const hard = Math.max(...avg.map(x => x.v)), easy = Math.min(...avg.map(x => x.v));
+    if (hard > 0) say("Toughest", hard);
+    if (easy < 0) say("Easiest", easy);
+    const runs = field.map(p => {
+      let best = { n: 0 }, n = 0;
+      on.forEach((h, i) => { n = over(p, h) > 0 ? 0 : n + 1; if (n > best.n) best = { n, from: on[i - n + 1], to: h }; });
+      return Object.assign({ name: p.name }, best);
+    }).sort((a, b) => b.n - a.n);
+    if (runs[0].n >= 5 && runs[0].n > runs[1].n) notes.push(`Cleanest run: ${runs[0].name}, ${runs[0].n} holes without a bogey (${runs[0].from + 1} to ${runs[0].to + 1}).`);
+  }
+
+  // each player: what they made, and how it compares with their own earlier rounds here
+  cards.forEach(p => {
+    const kinds = p.on.map(h => (score(p, h) === 1 ? "ace" : MADE[Math.min(5, Math.max(1, over(p, h) + 3))]));
+    p.made = MADE.map(k => [k, kinds.filter(x => x === k).length]).filter(x => x[1]).map(([k, n]) => plural(n, k) + (k === "double" ? " or worse" : "")).join(", ");
+    const before = p.on.length < holes.length ? [] : state.rounds
+      .filter(x => x.status === "done" && courseKey(x) === courseKey(r) && nineOf(x) === nineOf(r) && (x.date || "") < (r.date || ""))
+      .map(x => ({ x, pi: x.players.findIndex(q => sameName(q, p.name)) })).filter(({ x, pi }) => pi >= 0 && roundHoles(x).every(h => typeof ((x.scores[pi] || [])[h]) === "number"))
+      .map(({ x, pi }) => totals(x, pi).toPar);
+    const best = Math.min(...before), diff = before.length ? p.toPar - mean(before) : 0;
+    p.usual = before.length < 2 ? "" : p.toPar < best ? `Best round here yet, out of ${before.length + 1}.` : p.toPar === best ? "Matches their best round here."
+      : Math.abs(diff) < 0.5 ? "About the usual here." : `${plural(tenth(diff), "stroke")} ${diff < 0 ? "better" : "worse"} than usual here.`;
+  });
+
+  // Steven's record against each of them, up to and including this round
+  const me = meIndex(r);
+  const rivals = me < 0 ? [] : cards.filter(p => p.pi !== me).map(p => {
+    const t = record(counted(roundsWith(p.name)).filter(x => (x.r.date || "") <= (r.date || "")).map(x => x.edge));
+    const mine = String(r.players[me]).trim(), n = `${Math.max(t.won, t.lost)}–${Math.min(t.won, t.lost)}`;
+    return t.won + t.lost + t.tied < 2 ? "" : (t.won === t.lost ? `${mine} and ${p.name} are level at ${n}` : t.won > t.lost ? `${mine} leads ${p.name} ${n}` : `${p.name} leads ${mine} ${n}`) + (t.tied ? `, ${t.tied} tied` : "") + ".";
+  }).filter(Boolean);
+  return { holes, score, cards, headline, story, notes, rivals };
+}
+/* The email: only tables and styles written on each tag, because that's what mail apps keep, in fixed
+   colours, because it leaves the app. Under par is bold as well as green, so it still shows where the
+   colours are dropped. Widths and alignment are attributes, not styles: copying turns a style's 100%
+   into the preview's pixels. Styles on a cell are kept few, because Gmail cuts a message off at 102 KB. */
+const MAIL = { ink: "#1C2A21", soft: "#5A635B", line: "#DDD6C6", band: "#F3EFE4", green: "#1F4A34", under: "#DCEADF", rust: "#8F4226", over: "#F9E7DD" };
+function reportHTML(r) {
+  const x = roundReport(r), M = MAIL, sans = "font-family:Arial,Helvetica,sans-serif", d = new Date(r.date);
+  const para = (t, more) => `<p style="${sans};font-size:15px;line-height:1.5;color:${M.ink};margin:0 0 8px;${more || ""}">${t}</p>`;
+  const part = (title, body) => (body ? para(`<b>${title}</b>`, `font-size:12px;color:${M.green};margin:22px 0 8px`) + body : "");
+  const list = (ls) => ls.map(l => para(esc(l))).join("");
+  const table = (rows, more) => `<table width="100%" cellpadding="4" cellspacing="0" border="0" style="border-collapse:collapse;max-width:520px;${more || ""}">${rows}</table>`;
+  const line = (t, align, more, w) => `<td align="${align}"${w ? ` width="${w}"` : ""} style="${sans};font-size:16px;color:${M.ink};padding:7px 2px;border-bottom:1px solid ${M.line};${more || ""}">${t}</td>`;
+  const places = table(x.cards.map(c => `<tr>${x.cards[0].place ? line(c.place, "left", `font-size:14px;color:${M.soft}`, 30) : ""}${line(/^T?1$/.test(c.place) ? `<b>${esc(c.name)}</b>` : esc(c.name), "left")}${line(c.on.length < x.holes.length ? "thru " + c.on.length : "", "right", `font-size:14px;color:${M.soft}`)}${line(c.strokes, "right", "", 44)}${line(`<b>${fmtPar(c.toPar)}</b>`, "right", `color:${c.toPar < 0 ? M.green : c.toPar > 0 ? M.rust : M.ink}`, 48)}</tr>`).join(""));
+  const box = `${sans};font-size:13px;color:${M.ink};border:1px solid ${M.line}`;
+  const filled = (fill) => (fill ? `background-color:${fill};` : ""), bg = (fill) => (fill ? ` bgcolor="${fill}"` : "");
+  const name = (t, more, fill) => `<td align="left"${bg(fill)} style="${box};word-break:break-word;padding:6px 5px;${filled(fill)}${more || ""}">${t}</td>`;
+  const cell = (t, more, fill) => `<td align="center" width="26"${bg(fill)} style="${box};padding:6px 0;${filled(fill)}${more || ""}">${t}</td>`;
+  // the card in nines, as on paper, leaving out any that nobody played
+  const nines = [];
+  x.holes.forEach((h, i) => { if (i % 9 === 0) nines.push([]); nines[nines.length - 1].push(h); });
+  const card = nines.map((hs, i) => {
+    if (!x.cards.some(c => hs.some(h => x.score(c, h) !== null))) return "";
+    const soft = `color:${M.soft};font-size:12px;`;
+    const row = (label, f, total) => `<tr>${name(label, soft, M.band)}${hs.map(h => cell(f(h), soft, M.band)).join("")}${cell(total, soft + "padding:6px 4px", M.band)}</tr>`;
+    return table(row("Hole", h => h + 1, nines.length === 1 ? "Total" : x.holes.length === 18 ? ["Out", "In"][i] : "Sum") + row("Par", h => r.pars[h], sum(hs.map(h => r.pars[h]))) +
+      x.cards.map(c => `<tr>${name(esc(c.name))}${hs.map(h => {
+        const s = x.score(c, h), v = s === null ? 0 : s - r.pars[h];
+        return s === null ? cell("–", `color:${M.soft}`) : v < 0 ? cell(`<b>${s}</b>`, `color:${M.green}`, M.under) : v > 0 ? cell(s, `color:${M.rust}`, M.over) : cell(s);
+      }).join("")}${cell(`<b>${sum(hs.map(h => x.score(c, h) || 0)) || "–"}</b>`)}</tr>`).join(""), "margin:0 0 12px");
+  }).join("") + para(`<b style="color:${M.green}">Green</b> is under par, <span style="color:${M.rust}">rust</span> is over.`, `font-size:12px;color:${M.soft}`);
+  const when = isNaN(d) ? "" : d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  return para(esc([String(r.courseName).trim() + layoutLabel(r), when, "par " + roundPar(r)].filter(Boolean).join(" · ")), `font-size:13px;color:${M.soft};margin:0 0 4px`)
+    + `<h2 style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:26px;line-height:1.25;letter-spacing:normal;text-transform:none;color:${M.green};margin:0 0 14px">${esc(x.headline)}</h2>` + places
+    + part("How it went", x.story.length ? para(esc(x.story.join(" "))) : "")
+    + part("Scorecard", card)
+    + part(x.cards.length > 1 ? "Player by player" : "The round", x.cards.map(c => para(`<b>${esc(c.name)}:</b> ${esc(c.made)}.${c.usual ? " " + c.usual : ""}`)).join(""))
+    + part("Worth a mention", list(x.notes)) + part("Head to head", list(x.rivals));
+}
+function shareHTML(r) {
+  return `<h3>Share this round</h3><p class="sub" style="margin:0 0 12px">Copy it, then paste it into a new email.</p>
+  <div class="mailpage" id="mailpage">${reportHTML(r)}</div>
+  <div class="row nowrap hhnav"><button class="btn" data-act="closemodal">Close</button><button class="btn primary" style="flex:1" data-act="copyreport">Copy for email</button></div>`;
+}
+/* Copies the page on screen the way a person would: select it, then Copy. On iPhones that keeps the
+   formatting in every app; the newer clipboard calls lose it in some (WebKit bug 252240), so they're
+   only the second try. If both are refused, the report stays selected for the phone's own Copy. */
+function copyReport() {
+  const page = $("#mailpage"), sel = window.getSelection(), all = document.createRange();
+  const done = () => { sel.removeAllRanges(); toast("Copied. Paste it into a new email."); };
+  const refused = () => toast("This phone didn't allow the copy. The report is selected: tap it and choose Copy.");
+  all.selectNodeContents(page);
+  sel.removeAllRanges();
+  sel.addRange(all);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { /* the second try, below */ }
+  if (ok) { done(); return; }
+  try {
+    const as = (type, text) => new Blob([text], { type });
+    navigator.clipboard.write([new ClipboardItem({ "text/html": as("text/html", page.innerHTML), "text/plain": as("text/plain", page.innerText) })]).then(done, refused);
+  } catch (e) { refused(); }
 }
 
 /* ---------- stats ---------- */
@@ -3287,6 +3466,12 @@ document.addEventListener("click", (e) => {
     }
     case "dodiscard": closeModal(); state.activeRoundId = null; deleteDoc("rounds", id); break;
     case "togglern": state.expanded[id] = !state.expanded[id]; render(); break;
+    case "share": {
+      const r = state.rounds.find(x => x.id === id);
+      if (r) { openModal(shareHTML(r)); $("#modal .sheet").classList.add("flush"); }
+      break;
+    }
+    case "copyreport": copyReport(); break;
     case "delround": confirmSheet("Delete this round?", "It comes out of history and stats for everyone on the card.", "Delete", "dodelround", id); break;
     case "dodelround": closeModal(); deleteDoc("rounds", id); break;
     case "newcourse": modalCourse = { id: null, name: "", pars: Array(18).fill(3), mapUrl: "" }; openModal(courseEditorHTML(modalCourse)); break;

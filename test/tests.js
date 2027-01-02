@@ -1557,6 +1557,142 @@ check("A friend's name typed differently is one friend, and is shown as text", a
   expect("tapping Stats again goes back", vsRows(a).length, 2);
 });
 
+/* ---------- 19. sharing a round ---------- */
+const openShare = async (id, query) => {
+  const a = await openApp("seed=share" + (query || ""));
+  a.click('[data-act="tab"][data-tab="history"]');
+  if (!a.js(`!!state.expanded["${id}"]`)) a.click(`[data-act="togglern"][data-id="${id}"]`);
+  a.click(`[data-act="share"][data-id="${id}"]`);
+  return a;
+};
+const mailTables = (a) => a.$$("#mailpage table").map((t) => [...t.rows].map((tr) => [...tr.cells].map((td) => td.textContent.trim())));
+// what follows a heading in the email, up to the next one
+const mailPart = (a, title) => {
+  const ps = a.$$("#mailpage > p"), at = ps.findIndex((p) => p.textContent === title), out = [];
+  const heads = ["How it went", "Scorecard", "Player by player", "The round", "Worth a mention", "Head to head"];
+  for (let i = at + 1; at >= 0 && i < ps.length && !heads.includes(ps[i].textContent); i++) out.push(ps[i].textContent);
+  return out;
+};
+const report = (a, players, cards, more) => JSON.parse(a.js(`(() => {
+  const x = roundReport(Object.assign({ courseId: "c_new", courseName: "New", pars: Array(${cards[0].length}).fill(3), players: ${JSON.stringify(players)}, scores: ${JSON.stringify(cards)}, status: "done", date: new Date().toISOString() }, ${JSON.stringify(more || {})}));
+  return JSON.stringify({ headline: x.headline, story: x.story, notes: x.notes, places: x.cards.map(c => c.place + " " + c.name), made: x.cards.map(c => c.made) });
+})()`));
+
+check("Share on a finished round shows the email: the result, the story, each player and the records", async () => {
+  const a = await openShare("r_big");
+  expect("headline", text(a.$("#mailpage h2")), "Pat wins by two, at one under");
+  const top = a.$("#mailpage > p").textContent;
+  expectTrue("course, tees, full date and par: " + top, /^Oak Bend · Short · \w+day, \w+ \d+, \d{4} · par 59$/.test(top));
+  expect("places", mailTables(a)[0], [["1", "Pat", "", "58", "−1"], ["2", "Steven", "", "60", "+1"], ["3", "Kim", "", "66", "+7"], ["4", "Robin", "", "67", "+8"]]);
+  expect("story", mailPart(a, "How it went"), ["Pat came from 5 back after hole 9 and went ahead for good on hole 14. The swing came on holes 10 to 13, where Pat picked up 5 strokes on Steven. Steven took the front nine with 27, Pat the back with 26."]);
+  expect("players", mailPart(a, "Player by player"), [
+    "Pat: 4 birdies, 11 pars, 3 bogeys. Best round here yet, out of 4.",
+    "Steven: 3 birdies, 12 pars, 2 bogeys, 1 double or worse. 0.8 strokes better than usual here.",
+    "Kim: 1 birdie, 12 pars, 2 bogeys, 3 doubles or worse.",
+    "Robin: 11 pars, 6 bogeys, 1 double or worse. 4 strokes worse than usual here."]);
+  expect("notes", mailPart(a, "Worth a mention"), ["Toughest: hole 5, 1.3 over par on average.", "Easiest: hole 14, 0.5 under par on average.", "Cleanest run: Pat, 10 holes without a bogey (9 to 18)."]);
+  expect("records", mailPart(a, "Head to head"), ["Pat leads Steven 3–1.", "Steven leads Robin 3–0, 1 tied."]);
+});
+
+check("The email's scorecard has every score, in nines, with under and over par marked", async () => {
+  const a = await openShare("r_big");
+  const [, front, back] = mailTables(a);
+  expect("front", [front[0].join(" "), front[1].join(" "), front[2].join(" "), front[5].join(" ")], ["Hole 1 2 3 4 5 6 7 8 9 Out", "Par 3 3 4 3 3 3 4 3 3 29", "Pat 3 4 4 3 4 3 4 4 3 32", "Robin 4 3 4 4 5 3 4 3 4 34"]);
+  expect("back", [back[0].join(" "), back[3].join(" "), back[4].join(" ")], ["Hole 10 11 12 13 14 15 16 17 18 In", "Steven 4 4 5 4 3 5 3 2 3 33", "Kim 3 4 4 3 2 7 3 3 3 32"]);
+  const row = [...a.$$("#mailpage table")[2].rows[3].cells].slice(1, 10);
+  const fill = (td) => a.win.getComputedStyle(td).backgroundColor;
+  const [plain, under, over] = [row[1], row[7], row[2]].map(fill);
+  expectTrue("three different fills", new Set([plain, under, over]).size === 3);
+  expect("each hole's fill", row.map((td) => (fill(td) === under ? "under" : fill(td) === over ? "over" : "")), ["over", "", "over", "over", "", "", "", "under", ""]);
+  expect("under par is bold too", row.map((td) => !!td.querySelector("b")), [false, false, false, false, false, false, false, true, false]);
+});
+
+check("The email fits a round alone, one left early, one stopped early and a tie", async () => {
+  let a = await openShare("r_back");
+  expect("alone", [text(a.$("#mailpage h2")), mailTables(a)[0], mailTables(a).length], ["Steven shoots 29, one under", [["Steven", "", "29", "−1"]], 2]);
+  expect("its nine", mailTables(a)[1][0].join(" "), "Hole 10 11 12 13 14 15 16 17 18 Total");
+  expect("no story, no rivals", [mailPart(a, "How it went"), mailPart(a, "Head to head"), mailPart(a, "The round")], [[], [], ["Steven: 1 eagle, 7 pars, 1 bogey."]]);
+  expect("the eagle", mailPart(a, "Worth a mention"), ["Eagle: Steven on hole 15."]);
+  a = await openShare("r_part");
+  expect("one left", [text(a.$("#mailpage h2")), mailPart(a, "How it went")], ["Steven finishes at one over", ["Kim played 5 holes, at one over."]]);
+  expect("no places, and how far Kim got", mailTables(a)[0], [["Steven", "", "60", "+1"], ["Kim", "thru 5", "17", "+1"]]);
+  a = await openShare("r_stop");
+  expect("stopped", [text(a.$("#mailpage h2")), mailPart(a, "How it went")], ["Steven wins by two, at one under after 6 holes", ["Steven led from the first hole to the last."]]);
+  expect("no table for a nine nobody played", [mailTables(a).length, mailTables(a)[1][2].join(" ")], [2, "Steven 3 3 3 3 3 3 – – – 18"]);
+  expect("an unfinished round isn't compared", mailPart(a, "Player by player"), ["Steven: 1 birdie, 5 pars.", "Robin: 5 pars, 1 bogey."]);
+  a = await openShare("r_tie");
+  expect("tie", [text(a.$("#mailpage h2")), mailTables(a)[0].map((r) => r[0])], ["Robin and Steven tie at two over", ["T1", "T1"]]);
+  expect("how", mailPart(a, "How it went"), ["Robin and Steven drew level on hole 18, the last. Steven took the front nine with 29, Robin the back with 30."]);
+  expect("records stop at this round", mailPart(a, "Head to head"), ["Steven leads Robin 2–0, 1 tied."]);
+});
+
+check("The email's story and highlights follow the scores", async () => {
+  const a = await openApp("seed=share");
+  const p = Array(9).fill(3), put = (o) => p.map((x, h) => x + (o[h + 1] || 0));
+  let x = report(a, ["Pat", "Robin"], [put({ 9: -1 }), put({})]);
+  expect("on the last hole", [x.headline, x.story], ["Pat wins by one, at one under", ["Pat never trailed and won it on the last hole."]]);
+  x = report(a, ["Pat", "Robin"], [put({ 2: 1, 4: -1, 6: 1, 8: -1 }), put({ 8: 1 })]);
+  expect("back and forth", x.story, ["Pat was 1 back after hole 7 and went ahead for good on hole 8."]);
+  x = report(a, ["Pat", "Robin"], [put({ 1: -1, 3: 1, 4: 1, 6: -1, 7: -1 }), put({})]);
+  expect("lead changes", x.story, ["Pat was 1 back after hole 5 and went ahead for good on hole 7.", "The lead changed hands 2 times."]);
+  x = report(a, ["Pat", "Robin"], [put({ 3: 1 }), put({ 3: 1 })]);
+  expect("level", [x.headline, x.story, x.notes], ["Pat and Robin tie at one over", ["Pat and Robin were level the whole way."], ["Toughest: hole 3, 1 over par on average. Nobody made par."]]);
+  x = report(a, ["Pat", "Robin", "Kim"], [put({}), put({ 9: 2 }), put({})]);
+  expect("two of three", [x.headline, x.story, x.places], ["Pat and Kim tie at even par", ["Pat and Kim led together the whole way."], ["T1 Pat", "T1 Kim", "3 Robin"]]);
+  x = report(a, ["Pat", "Robin"], [put({ 4: -2 }), put({ 4: 1, 5: 1 })]);
+  expect("an ace, and a swing over two holes", [x.notes[0], x.made[0], x.story[1]], ["Ace! Pat on hole 4.", "1 ace, 8 pars", "The swing came on holes 4 to 5, where Pat picked up 4 strokes on Robin."]);
+  x = report(a, ["Pat", "Robin"], [put({}).slice(0, 4).concat(Array(5).fill(null)), put({}).slice(0, 6).concat(Array(3).fill(null))]);
+  expect("nobody finished, at different holes", [x.headline, x.places, x.story], ["Stopped early", [" Pat", " Robin"], ["Pat played 4 holes, at even par.", "Robin played 6 holes, at even par."]]);
+  const both = Array(18).fill(3);
+  x = report(a, ["Pat", "Robin"], [both, both.map((s, h) => (h === 0 || h === 12 ? 4 : s))]);
+  expect("both nines", x.story, ["Pat led from the first hole to the last.", "Pat won both nines."]);
+});
+
+check("The email holds only what mail apps keep, and nothing private", async () => {
+  const a = await openApp("seed=share");
+  a.js(`(() => { const r = state.rounds.find(x => x.id === "r_big"); r.players = ["Steven", "Pat", "<b>Robin</b>", "Kim", "Bartholomewalexanderson", "Alexandra W."]; r.scores[4] = r.scores[2].slice(); r.scores[5] = r.scores[3].slice(); state.discs.forEach(d => { d.note = "secret note"; }); })()`);
+  a.click('[data-act="tab"][data-tab="history"]');
+  a.click('[data-act="togglern"][data-id="r_big"]');
+  a.click('[data-act="share"][data-id="r_big"]');
+  const page = a.$("#mailpage"), all = [...page.querySelectorAll("*")];
+  expect("tags", [...new Set(all.map((e) => e.tagName))].sort(), ["B", "H2", "P", "SPAN", "TABLE", "TBODY", "TD", "TR"]);
+  expect("attributes", [...new Set([].concat(...all.map((e) => e.getAttributeNames())))].sort(), ["align", "bgcolor", "border", "cellpadding", "cellspacing", "style", "width"]);
+  expectTrue("no colours that only exist in the app", !page.innerHTML.includes("var("));
+  expect("a name is only text", [...page.querySelectorAll("table")[0].rows].map((r) => r.cells[1].textContent).includes("<b>Robin</b>"), true);
+  expect("nowhere made into markup", [...page.querySelectorAll("b")].filter((b) => b.textContent === "Robin").length, 0);
+  const words = page.textContent;
+  expect("no discs, notes or address", ["Judge", "Hex", "Volt", "secret", "http", "workers.dev", "@"].filter((w) => words.includes(w)), []);
+  // copying adds about 11 KB to this; Gmail cuts a message off at 102 KB
+  expectTrue("small enough for Gmail with six players: " + page.innerHTML.length, page.innerHTML.length < 60000);
+  expect("fits the phone", [page.scrollWidth <= page.clientWidth, page.querySelectorAll("table")[1].getAttribute("width"), page.querySelectorAll("table")[1].style.width], [true, "100%", ""]);
+  expect("the app's own heading style stays out", a.win.getComputedStyle(page.querySelector("h2")).textTransform, "none");
+});
+
+check("Copy for email copies the whole report, and says what to do if the phone refuses", async () => {
+  const a = await openShare("r_big");
+  a.win.eval(`window.took = []; document.execCommand = (c) => { const s = getSelection(); took.push([c, s.toString().length, $("#mailpage").contains(s.getRangeAt(0).commonAncestorContainer), s.toString().includes("Pat wins by two") && s.toString().includes("Steven leads Robin")]); return true; };`);
+  a.click('[data-act="copyreport"]');
+  const took = a.win.eval("took");
+  expect("copied once, the report and nothing else", [took.length, took[0][0], took[0][2], took[0][3]], [1, "copy", true, true]);
+  expect("said so, with nothing left selected", [a.toast(), a.win.getSelection().toString()], ["Copied. Paste it into a new email.", ""]);
+  // refused: the clipboard call gets the same report, formatted and plain
+  a.win.eval(`document.execCommand = () => false; window.wrote = null;
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write: async (items) => { wrote = {}; for (const t of items[0].types) wrote[t] = await (await items[0].getType(t)).text(); } } });`);
+  a.click('[data-act="copyreport"]');
+  await wait(200);
+  const wrote = a.win.eval("wrote");
+  expect("both kinds", [Object.keys(wrote).sort(), wrote["text/html"] === a.$("#mailpage").innerHTML, wrote["text/plain"].includes("Pat wins by two")], [["text/html", "text/plain"], true, true]);
+  expect("said so again", a.toast(), "Copied. Paste it into a new email.");
+  // refused twice: it stays selected
+  a.win.eval(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write: () => Promise.reject(new Error("no")) } });`);
+  a.click('[data-act="copyreport"]');
+  await wait(200);
+  expectTrue("told how", a.toast().includes("choose Copy"));
+  expectTrue("still selected", a.win.getSelection().toString().includes("Pat wins by two"));
+  a.click('#modal [data-act="closemodal"]');
+  expect("closed", a.$$("#mailpage").length, 0);
+});
+
 /* ---------- runner ---------- */
 (async () => {
   const only = new URLSearchParams(location.search).get("only");

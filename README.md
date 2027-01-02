@@ -18,6 +18,8 @@ untouched, last published from commit `f35161f`.
   finish early or throw a round away.
 - **Rounds.** Every finished round as a full scorecard. A score under par sits in a filled circle,
   and a score over par in an outlined square, so the shape carries the meaning, not just the colour.
+  Share round shows a report of it, ready to copy into an email: the result, how it unfolded, the
+  scorecard, each player, and the records.
 - **Stats.** For each player: rounds played, best and average score against par, a trend chart
   of the last 20 rounds, and a best score for each course. Rounds finished early are left out of
   these numbers, so a few holes can't beat a full round.
@@ -98,7 +100,7 @@ python test/serve.py
 ```
 
 Then open http://127.0.0.1:8766/tests.html in a browser tab you can see: background tabs slow
-timers and throw the checks off. All 103 should pass:
+timers and throw the checks off. All 109 should pass:
 - 13 check the Cloudflare Worker (`worker/index.js`) that serves the app (see `CLOUDFLARE.md`);
 - 90 check the app itself.
 
@@ -115,7 +117,7 @@ the real site before relying on them on the course.
 
 To try the app by hand against made-up data, open `harness.html?seed=<name>`. The seeds are
 `empty`, `maps`, `midround`, `four`, `six`, `sixmid`, `partial`, `bag`, `eighteen`, `backnine`,
-`ninestats`, `throws`, `history`, `tees`, `deep` and `versus`. `four` and `sixmid` are
+`ninestats`, `throws`, `history`, `tees`, `deep`, `versus` and `share`. `four` and `sixmid` are
 rounds in progress for the standings: four players with a tie, and six, more than fit across a phone.
 `bag` is a made-up bag of ten discs for My Bag, two of them on the shelf. `eighteen` adds an 18-hole
 course, Oak Bend; `backnine` is a back 9 in progress there; `ninestats` has 18s, a front 9, a back 9
@@ -127,7 +129,9 @@ there under way. `tees` is Oak Bend with short and long tees: a finished round f
 Short, one Long, and a Long round under way. `deep` is for course stats: nine rounds on Oak Bend from
 Short (one a front 9, one given up early), one from Long, one on Maple Hollow given up early, two of
 them with Pat, and a round under way. `versus` is Steven against Pat: full rounds from both tees, a back
-9, one Pat didn't finish, nine holes with Robin too, and a round under way with both. Options:
+9, one Pat didn't finish, nine holes with Robin too, and a round under way with both. `share` is for the email: a round of four
+won from five back, with three earlier ones to compare with, and one each alone, left early by one
+player, stopped early by all, and tied. Options:
 - `&fail=1` makes every save fail;
 - `&offline=1` makes everything fail;
 - `&signedout=401` or `&signedout=redirect` acts as if the sign-in had run out;
